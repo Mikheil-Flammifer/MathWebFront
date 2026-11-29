@@ -33,6 +33,7 @@ import StaffRoute from './components/layout/StaffRoute'
 // Lazy pages (heavy libraries or staff/admin only)
 const VideoPlayerPage = lazy(() => import('./pages/video/VideoPlayerPage'))          // react-player
 const ProblemPage = lazy(() => import('./pages/problem/ProblemPage'))                // KaTeX
+const ProblemCatalogPage = lazy(() => import('./pages/problem/ProblemCatalogPage'))
 const MistakesPage = lazy(() => import('./pages/progress/MistakesPage'))             // KaTeX
 const ProgressPage = lazy(() => import('./pages/progress/ProgressPage'))
 const QuestMapPage = lazy(() => import('./pages/quest/QuestMapPage'))
@@ -121,6 +122,7 @@ export default function App() {
           <Route path="/quests" element={<QuestMapPage />} />
           <Route path="/quests/:id" element={<QuestDetailPage />} />
 
+          <Route path="/problems" element={<ProblemCatalogPage />} />
           <Route path="/problems/:id" element={<ProblemPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/progress/mistakes" element={<MistakesPage />} />

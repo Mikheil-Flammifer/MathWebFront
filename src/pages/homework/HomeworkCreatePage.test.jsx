@@ -26,7 +26,7 @@ it('assigns selected quest problems to an accepted student', async () => {
   await user.selectOptions(screen.getByLabelText('Student'), '2')
   await user.type(screen.getByLabelText('Title'), 'Practice')
   await screen.findByRole('option', { name: 'Algebra' })
-  await user.selectOptions(screen.getByLabelText('Browse a quest'), '9')
+  await user.selectOptions(screen.getByLabelText('Browse problems'), '9')
   await user.click(await screen.findByRole('checkbox'))
   await user.click(screen.getByRole('button', { name: 'Assign homework' }))
   await waitFor(() => expect(homeworkApi.create).toHaveBeenCalledWith({ studentId: 2, title: 'Practice', instructions: null, dueAt: null, problemIds: [7] }))

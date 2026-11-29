@@ -18,6 +18,7 @@ const LEVELS = [
 
 const TYPES = [
   ['OPEN_ANSWER', 'Open answer', 'Students type their answer in a text box.'],
+  ['NUMERIC', 'Numeric answer', 'Accept equivalent numbers and fractions.'],
   ['MULTIPLE_CHOICE', 'Multiple choice', 'Students pick one of several options.'],
 ];
 
@@ -91,12 +92,15 @@ export default function ProblemForm({
   const [questionText, setQuestionText] = useState(initial?.questionText ?? '');
   const [embedUrl, setEmbedUrl] = useState(initial?.embedUrl ?? '');
   const [problemType, setProblemType] = useState(
-    initial?.problemType === 'MULTIPLE_CHOICE' ? 'MULTIPLE_CHOICE' : 'OPEN_ANSWER'
+    initial?.problemType ?? 'OPEN_ANSWER'
   );
   const [difficultyLevel, setDifficultyLevel] = useState(
     initial?.difficultyLevel ?? 'LEVEL_1_BEGINNER'
   );
-  const [categoryId, setCategoryId] = useState(String(initial?.categoryId ?? ''));
+  const [categoryIds, setCategoryIds] = useState(
+    (initial?.categoryIds ?? (initial?.categoryId ? [initial.categoryId] : [])).map(String)
+  );
+  const [answerTolerance, setAnswerTolerance] = useState(String(initial?.answerTolerance ?? ''));
   const [xpReward, setXpReward] = useState(String(initial?.xpReward ?? 10));
   const [orderIndex, setOrderIndex] = useState(String(initial?.orderIndex ?? 1));
   const [explanation, setExplanation] = useState(initial?.explanation ?? '');
@@ -127,16 +131,10 @@ export default function ProblemForm({
   const subsOf = (main) =>
     main.subcategories || main.subCategories || main.children || [];
 
-  let mainCategoryName = '';
-  let categoryName = '';
-  categoryTree.forEach((main) => {
-    subsOf(main).forEach((sub) => {
-      if (String(sub.id) === categoryId) {
-        mainCategoryName = main.name;
-        categoryName = sub.name;
-      }
-    });
-  });
+  const selectedCategories = categoryTree.flatMap((main) => [main, ...subsOf(main)])
+    .filter((category) => categoryIds.includes(String(category.id)));
+  const mainCategoryName = '';
+  const categoryName = selectedCategories.map((c) => c.name).join(', ');
 
   const levelLabel = LEVELS.find(([value]) => value === difficultyLevel)?.[1] ?? '';
   const questTitle = quests.find((q) => String(q.id) === questId)?.title ?? '';
@@ -220,8 +218,7 @@ export default function ProblemForm({
 
   const getErrors = () => {
     const next = {};
-    if (!questId) next.questId = 'Choose a quest';
-    if (!categoryId) next.categoryId = 'Choose a category';
+    if (!categoryIds.length) next.categoryId = 'Choose at least one category';
     const xp = Number(xpReward);
     if (!Number.isInteger(xp) || xp < 0) next.xpReward = 'XP must be 0 or more';
     const oi = Number(orderIndex);
@@ -230,7 +227,7 @@ export default function ProblemForm({
     if (embedUrl.trim() && !isAllowedEmbedUrl(embedUrl)) {
       next.embedUrl = 'Only https links from desmos.com or geogebra.org are allowed';
     }
-    if (problemType === 'OPEN_ANSWER') {
+    if (problemType !== 'MULTIPLE_CHOICE') {
       if (!correctAnswer.trim()) next.correctAnswer = 'Correct answer is required';
     } else {
       const filled = options.filter((o) => o.optionText.trim());
@@ -272,19 +269,20 @@ export default function ProblemForm({
     }
 
     const payload = {
-      questId: Number(questId),
+      questId: questId ? Number(questId) : null,
       questionText: questionText.trim(),
       problemType,
       difficultyLevel,
       explanation: explanation.trim(),
       xpReward: Number(xpReward),
       orderIndex: Number(orderIndex),
-      categoryId: Number(categoryId),
+      categoryIds: categoryIds.map(Number),
       hints: hints.map((h) => h.trim()).filter((h) => h.length > 0),
       embedUrl: embedUrl.trim() || null,
     };
-    if (problemType === 'OPEN_ANSWER') {
+    if (problemType !== 'MULTIPLE_CHOICE') {
       payload.correctAnswer = correctAnswer.trim();
+      if (problemType === 'NUMERIC') payload.answerTolerance = answerTolerance === '' ? null : Number(answerTolerance);
     } else {
       payload.answerOptions = options
         .filter((o) => o.optionText.trim())
@@ -305,13 +303,13 @@ export default function ProblemForm({
 
   const summary = [
     ['Quest', questTitle || '—', 0],
-    ['Category', categoryName ? `${mainCategoryName} · ${categoryName}` : '—', 0],
+    ['Categories', categoryName || '—', 0],
     ['Difficulty', levelLabel || '—', 0],
     ['XP reward', xpReward || '0', 0],
     ['Order in quest', orderIndex || '—', 0],
     ['Graph link', embedUrl.trim() || '—', 1],
     ['Question image', describeImage(questionImageUrl, questionFile, questionRemoved), 1],
-    ['Answer type', problemType === 'OPEN_ANSWER' ? 'Open answer' : 'Multiple choice', 2],
+    ['Answer type', TYPES.find(([value]) => value === problemType)?.[1] ?? 'Open answer', 2],
     [
       'Explanation image',
       describeImage(explanationImageUrl, explanationFile, explanationRemoved),
@@ -385,7 +383,7 @@ export default function ProblemForm({
               onChange={(e) => handleQuestChange(e.target.value)}
             >
               <option value="" className="text-black">
-                Choose a quest…
+                No quest (standalone problem)
               </option>
               {quests.map((q) => (
                 <option key={q.id} value={q.id} className="text-black">
@@ -397,25 +395,18 @@ export default function ProblemForm({
           </div>
 
           <div>
-            <label className={labelClass}>Category</label>
-            <select
-              className={inputClass}
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              <option value="" className="text-black">
-                Choose a category…
-              </option>
-              {categoryTree.map((main) => (
-                <optgroup key={main.id} label={main.name} className="text-black">
-                  {subsOf(main).map((sub) => (
-                    <option key={sub.id} value={sub.id} className="text-black">
-                      {sub.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <fieldset>
+              <legend className={labelClass}>Categories and subcategories</legend>
+              <p className={helpClass}>Select every topic that applies. The first selected is the primary category.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {categoryTree.map((main) => <div key={main.id} className="rounded-lg border border-white/10 p-3">
+                  {[main, ...subsOf(main)].map((category, index) => <label key={category.id} className={`flex items-center gap-2 py-1 text-sm text-white/80 ${index ? 'ml-4' : 'font-semibold'}`}>
+                    <input type="checkbox" checked={categoryIds.includes(String(category.id))} onChange={() => setCategoryIds((current) => current.includes(String(category.id)) ? current.filter((id) => id !== String(category.id)) : [...current, String(category.id)])} />
+                    {category.name}
+                  </label>)}
+                </div>)}
+              </div>
+            </fieldset>
             {fieldError('categoryId')}
           </div>
 
@@ -432,7 +423,7 @@ export default function ProblemForm({
                 </option>
               ))}
             </select>
-            <p className={helpClass}>Filled in from the quest when you pick one.</p>
+            <p className={helpClass}>Filled in from the quest when you pick one. Standalone problems are available immediately.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -461,6 +452,7 @@ export default function ProblemForm({
               {fieldError('orderIndex')}
             </div>
           </div>
+          {!questId && <p className={helpClass}>XP and order apply only to quest problems. Standalone practice does not award quest XP.</p>}
         </section>
       )}
 
@@ -530,7 +522,7 @@ export default function ProblemForm({
             ))}
           </div>
 
-          {problemType === 'OPEN_ANSWER' ? (
+          {problemType !== 'MULTIPLE_CHOICE' ? (
             <div>
               <label className={labelClass}>Correct answer</label>
               <input
@@ -540,6 +532,7 @@ export default function ProblemForm({
                 onChange={(e) => setCorrectAnswer(e.target.value)}
               />
               {fieldError('correctAnswer')}
+              {problemType === 'NUMERIC' && <div className="mt-4"><label className={labelClass}>Answer tolerance (optional)</label><input className={inputClass} type="number" min="0" step="any" value={answerTolerance} onChange={(e) => setAnswerTolerance(e.target.value)} /></div>}
             </div>
           ) : (
             <div>

@@ -11,6 +11,7 @@ function imageUrl(id, kind) {
 }
 
 export const problemApi = {
+  browse: (params) => api.get('/api/problems', { params }).then((res) => res.data.data),
   getByQuest: (questId) => api.get(`/api/problems/quest/${questId}`),
   getById: (id) => api.get(`/api/problems/${id}`).then((res) => res.data.data),
   create: (data) => api.post('/api/problems', data),

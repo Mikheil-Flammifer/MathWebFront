@@ -29,10 +29,13 @@ export default function HomeworkCreatePage() {
   const [instructions, setInstructions] = useState('')
   const [dueAt, setDueAt] = useState('')
   const [questId, setQuestId] = useState('')
+  const [catalogPage, setCatalogPage] = useState(0)
   const [selected, setSelected] = useState([])
   const connections = useQuery({ queryKey: ['homework-connections', userId, 'all'], queryFn: allConnections, enabled: !!userId })
   const quests = useQuery({ queryKey: ['homework-quests'], queryFn: () => questApi.getAdminList() })
-  const problems = useQuery({ queryKey: ['homework-problems', questId], queryFn: () => problemApi.getByQuest(questId).then((res) => res.data.data), enabled: !!questId })
+  const problems = useQuery({ queryKey: ['homework-problems', questId, catalogPage], queryFn: () => questId === 'catalog'
+    ? problemApi.browse({ page: catalogPage, size: 20, sortBy: 'difficulty' }).then((data) => data.content)
+    : problemApi.getByQuest(questId).then((res) => res.data.data), enabled: !!questId })
   const create = useMutation({
     mutationFn: (body) => homeworkApi.create(body),
     onSuccess: (result) => {
@@ -69,13 +72,14 @@ export default function HomeworkCreatePage() {
         <div><label className="block text-sm mb-2" htmlFor="homework-due">Due date <span className="text-chalk-500">(optional, your local time)</span></label><input id="homework-due" type="datetime-local" className="input-field" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></div>
       </section>
       <section className="card p-5 space-y-4">
-        <div><h2 className="text-xl font-semibold">Problems</h2><p className="text-sm text-chalk-400 mt-1">Select problems from one or more quests. The assignment keeps a snapshot of each problem.</p></div>
-        <label htmlFor="homework-quest" className="block text-sm">Browse a quest</label>
-        {quests.isError ? <p role="alert">{parseApiError(quests.error).message}</p> : <select id="homework-quest" className="input-field w-full" value={questId} onChange={(e) => setQuestId(e.target.value)} disabled={quests.isLoading}><option value="">{quests.isLoading ? 'Loading quests…' : 'Select a quest'}</option>{quests.data?.map((q) => <option key={q.id} value={q.id}>{q.title}{q.published ? '' : ' (draft)'}</option>)}</select>}
+        <div><h2 className="text-xl font-semibold">Problems</h2><p className="text-sm text-chalk-400 mt-1">Select problems from the library or quests. The assignment keeps a snapshot of each problem.</p></div>
+        <label htmlFor="homework-quest" className="block text-sm">Browse problems</label>
+        {quests.isError ? <p role="alert">{parseApiError(quests.error).message}</p> : <select id="homework-quest" className="input-field w-full" value={questId} onChange={(e) => { setQuestId(e.target.value); setCatalogPage(0) }} disabled={quests.isLoading}><option value="">{quests.isLoading ? 'Loading quests…' : 'Select a quest or library'}</option><option value="catalog">All problems</option>{quests.data?.map((q) => <option key={q.id} value={q.id}>{q.title}{q.published ? '' : ' (draft)'}</option>)}</select>}
         {problems.isLoading && <p>Loading problems…</p>}
         {problems.isError && <p role="alert">{parseApiError(problems.error).message}</p>}
         {questId && problems.data?.length === 0 && <p className="text-chalk-400">No problems in this quest.</p>}
         <div className="space-y-2">{problems.data?.map((problem) => <label key={problem.id} className="flex gap-3 rounded-lg border border-space-500 p-3 cursor-pointer"><input type="checkbox" checked={selected.some((p) => p.id === problem.id)} disabled={selected.length >= 50 && !selected.some((p) => p.id === problem.id)} onChange={() => toggle(problem)} /><span><span className="text-xs text-chalk-400">Problem #{problem.id}</span><br /><MathText text={problem.questionText || 'Image question'} /></span></label>)}</div>
+        {questId === 'catalog' && <div className="flex items-center gap-3"><button type="button" className="btn-secondary" disabled={catalogPage === 0} onClick={() => setCatalogPage((p) => p - 1)}>Previous</button><span>Page {catalogPage + 1}</span><button type="button" className="btn-secondary" disabled={!problems.data || problems.data.length < 20} onClick={() => setCatalogPage((p) => p + 1)}>Next</button></div>}
         <div><h3 className="font-medium">Selected: {selected.length} / 50</h3>{selected.length > 0 && <ul className="space-y-2 mt-2">{selected.map((p) => <li key={p.id} className="flex items-start justify-between gap-3 text-sm"><span>#{p.id} · <MathText text={p.questionText || 'Image question'} /></span><button type="button" className="text-plasma-300 shrink-0" onClick={() => toggle(p)}>Remove</button></li>)}</ul>}</div>
       </section>
       <button className="btn-primary" disabled={create.isPending || !selected.length || !studentId || !title.trim()}>{create.isPending ? 'Assigning…' : 'Assign homework'}</button>

@@ -32,7 +32,7 @@ export default function ProblemCreatePage() {
         navigate(`/admin/problems/${result.saved.id}/edit`);
         return;
       }
-      navigate(`/quests/${variables.payload.questId}/edit`);
+      navigate(variables.payload.questId ? `/quests/${variables.payload.questId}/edit` : '/problems');
     },
   });
 
@@ -48,8 +48,8 @@ export default function ProblemCreatePage() {
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <Link to="/admin/quests" className="text-sm text-white/50 hover:text-white">
-        ← Back to quests
+      <Link to={presetQuestId ? '/admin/quests' : '/problems'} className="text-sm text-white/50 hover:text-white">
+        ← Back to problems
       </Link>
       <h1 className="mb-6 mt-3 text-2xl font-semibold text-white">New problem</h1>
       <ProblemForm

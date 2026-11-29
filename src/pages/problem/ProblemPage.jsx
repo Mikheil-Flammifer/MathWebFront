@@ -182,7 +182,7 @@ function ProblemView({ id }) {
     : data.explanationImagePath
   const correctAnswer = data.correctAnswer
   const correctOptionId = data.correctOptionId ?? null
-  const mapLink = data.questId ? `/quests/${data.questId}` : '/quests'
+  const mapLink = data.questId ? `/quests/${data.questId}` : '/problems'
 
   const options = [...(data.answerOptions || [])].sort(
     (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
@@ -225,7 +225,7 @@ function ProblemView({ id }) {
           to={mapLink}
           className="inline-flex items-center gap-1 text-sm opacity-80 hover:opacity-100"
         >
-          <ArrowLeft size={16} /> Back to map
+          <ArrowLeft size={16} /> Back to {data.questId ? 'map' : 'problems'}
         </Link>
 
         {isStaff && (

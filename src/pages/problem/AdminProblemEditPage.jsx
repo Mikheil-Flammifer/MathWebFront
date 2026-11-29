@@ -35,7 +35,7 @@ export default function ProblemEditPage() {
         );
         return;
       }
-      navigate(`/quests/${variables.payload.questId}/edit`);
+      navigate(variables.payload.questId ? `/quests/${variables.payload.questId}/edit` : '/problems');
     },
   });
 
@@ -60,10 +60,10 @@ export default function ProblemEditPage() {
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
       <Link
-        to={`/quests/${problem.questId}/edit`}
+        to={problem.questId ? `/quests/${problem.questId}/edit` : '/problems'}
         className="text-sm text-white/50 hover:text-white"
       >
-        ← Back to map editor
+        ← Back to {problem.questId ? 'map editor' : 'problems'}
       </Link>
       <h1 className="mb-6 mt-3 text-2xl font-semibold text-white">
         Edit problem #{problem.id}
@@ -79,6 +79,9 @@ export default function ProblemEditPage() {
           problemType: problem.problemType,
           difficultyLevel: problem.difficultyLevel,
           categoryId: problem.categoryId,
+          categoryIds: [problem.categoryId, ...(problem.categories ?? []).map((c) => c.id)]
+            .filter((id, index, all) => id != null && all.indexOf(id) === index),
+          answerTolerance: problem.answerTolerance,
           xpReward: problem.xpReward,
           orderIndex: problem.orderIndex,
           explanation: problem.explanation ?? '',

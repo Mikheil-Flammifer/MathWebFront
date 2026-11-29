@@ -9,12 +9,14 @@ import {
   FolderTree,
   Users,
   BookOpenCheck,
+  BookOpen,
 } from 'lucide-react'
 
 // everyone (also used by MobileNav)
 export const NAV_ITEMS = [
   { to: '/home',      label: 'Home',     icon: Home },
   { to: '/quests',    label: 'Quests',   icon: MapIcon },
+  { to: '/problems',  label: 'Problems', icon: BookOpen },
   { to: '/homework',  label: 'Homework', icon: BookOpenCheck },
   { to: '/progress',  label: 'Progress', icon: TrendingUp },
   { to: '/profile',   label: 'Profile',  icon: User },
