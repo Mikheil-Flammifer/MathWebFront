@@ -21,8 +21,8 @@ export default function ProblemCatalogPage() {
   const userId = useAuthStore((s) => s.user?.id)
   const staff = role === 'ADMIN' || role === 'TEACHER'
   const categories = useCategories()
-  const categoryParam = searchParams.get('categoryId') || ''
-  const category = /^[1-9]\d*$/.test(categoryParam) ? categoryParam : ''
+  const categoryValues = [...searchParams.getAll('categoryIds').flatMap((value) => value.split(',')), ...searchParams.getAll('categoryId')]
+  const selectedCategories = [...new Set(categoryValues.filter((value) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))))].slice(0, 50)
   const difficultyParam = searchParams.get('difficulty') || ''
   const difficulty = Object.hasOwn(DIFFICULTY_LEVELS, difficultyParam) ? difficultyParam : ''
   const typeParam = searchParams.get('problemType') || ''
@@ -36,12 +36,23 @@ export default function ProblemCatalogPage() {
   const rawPage = Number(searchParams.get('page') || 0)
   const page = Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0
   const [sortBy, descending] = SORTS[sort]
-  const main = (categories.data ?? []).find((item) => String(item.id) === category || item.children?.some((child) => String(child.id) === category))
-  const subcategory = main?.children?.some((child) => String(child.id) === category) ? category : ''
+  const categoryNames = new Map((categories.data ?? []).flatMap((main) => [main, ...(main.children ?? [])]).map((item) => [String(item.id), item.name]))
   const params = { page, size: PAGE_SIZE, sortBy, descending, source, progress,
-    ...(category ? { categoryId: category } : {}), ...(difficulty ? { difficulty } : {}), ...(problemType ? { problemType } : {}) }
+    ...(selectedCategories.length ? { categoryIds: selectedCategories } : {}), ...(difficulty ? { difficulty } : {}), ...(problemType ? { problemType } : {}) }
   const result = useQuery({ queryKey: ['problem-catalog', userId, params], queryFn: () => problemApi.browse(params), enabled: !!userId })
-  const activeCount = [category, difficulty, problemType, source !== 'all', progress !== 'all'].filter(Boolean).length
+  const activeCount = [selectedCategories.length > 0, difficulty, problemType, source !== 'all', progress !== 'all'].filter(Boolean).length
+
+  function toggleCategory(id) {
+    const value = String(id)
+    const nextValues = selectedCategories.includes(value) ? selectedCategories.filter((item) => item !== value) : [...selectedCategories, value]
+    if (nextValues.length > 50) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('categoryId')
+    next.delete('categoryIds')
+    next.delete('page')
+    nextValues.forEach((item) => next.append('categoryIds', item))
+    setSearchParams(next)
+  }
 
   function update(key, value) {
     const next = new URLSearchParams(searchParams)
@@ -52,7 +63,7 @@ export default function ProblemCatalogPage() {
   }
   function clearFilters() {
     const next = new URLSearchParams(searchParams)
-    ;['categoryId', 'difficulty', 'problemType', 'source', 'progress', 'page'].forEach((key) => next.delete(key))
+    ;['categoryId', 'categoryIds', 'difficulty', 'problemType', 'source', 'progress', 'page'].forEach((key) => next.delete(key))
     setSearchParams(next)
   }
 
@@ -67,9 +78,17 @@ export default function ProblemCatalogPage() {
 
     <section aria-label="Problem filters" className="card space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><SlidersHorizontal size={18} className="text-plasma-300" /> Find your practice</h2><button type="button" onClick={clearFilters} disabled={activeCount === 0} className="text-sm font-medium text-plasma-300 disabled:opacity-40">Clear filters{activeCount > 0 ? ` (${activeCount})` : ''}</button></div>
+      <details className="rounded-xl border border-space-500 bg-space-900/40 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-chalk-100">Categories and subcategories{selectedCategories.length ? ` (${selectedCategories.length} selected)` : ''}</summary>
+        <p className="mt-2 text-sm text-chalk-400">Problems must match every selection. A main category also matches its subcategories.</p>
+        {categories.isLoading ? <p className="mt-3 text-sm text-chalk-400">Loading categories…</p> : <div className="mt-3 grid max-h-80 gap-3 overflow-y-auto sm:grid-cols-2">
+          {(categories.data ?? []).map((main) => <fieldset key={main.id} className="rounded-lg border border-white/10 p-3"><legend className="px-1 text-sm font-medium text-white">{main.name}</legend>
+            {[main, ...(main.children ?? [])].map((item, index) => { const id = String(item.id); const checked = selectedCategories.includes(id); return <label key={id} className={`flex items-center gap-2 py-1.5 text-sm text-chalk-200 ${index ? 'ml-4' : 'font-medium'}`}><input type="checkbox" checked={checked} disabled={!checked && selectedCategories.length >= 50} onChange={() => toggleCategory(id)} />{index ? item.name : `All ${main.name}`}</label> })}
+          </fieldset>)}
+        </div>}
+      </details>
+      {selectedCategories.length > 0 && <div className="flex flex-wrap items-center gap-2" aria-label="Selected categories">{selectedCategories.map((id) => <button key={id} type="button" onClick={() => toggleCategory(id)} aria-label={`Remove ${categoryNames.get(id) || `category ${id}`}`} className="rounded-full border border-plasma-400/40 bg-plasma-500/10 px-3 py-1.5 text-sm text-plasma-200">{categoryNames.get(id) || `Category ${id}`} ×</button>)}</div>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Category</span><select className="input-field w-full" value={main ? String(main.id) : ''} onChange={(e) => update('categoryId', e.target.value)}><option value="">All categories</option>{(categories.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Subcategory</span><select className="input-field w-full" value={subcategory} disabled={!main || !main.children?.length} onChange={(e) => update('categoryId', e.target.value || String(main.id))}><option value="">All subcategories</option>{(main?.children ?? []).map((sub) => <option key={sub.id} value={sub.id}>{sub.name}</option>)}</select></label>
         <label className="space-y-2 text-sm text-chalk-300"><span className="block">Difficulty</span><select className="input-field w-full" value={difficulty} onChange={(e) => update('difficulty', e.target.value)}><option value="">All levels</option>{Object.entries(DIFFICULTY_LEVELS).map(([key, level]) => <option key={key} value={key}>Level {level.level} · {level.label}</option>)}</select></label>
         <label className="space-y-2 text-sm text-chalk-300"><span className="block">Answer type</span><select className="input-field w-full" value={problemType} onChange={(e) => update('problemType', e.target.value)}><option value="">All types</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label className="space-y-2 text-sm text-chalk-300"><span className="block">Your progress</span><select className="input-field w-full" value={progress} onChange={(e) => update('progress', e.target.value)}><option value="all">All problems</option><option value="unfinished">Not completed</option><option value="completed">Completed</option></select></label>
