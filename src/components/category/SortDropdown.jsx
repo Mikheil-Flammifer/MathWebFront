@@ -1,5 +1,7 @@
 const SORT_OPTIONS = [
   { value: 'newest',   label: 'Newest' },
+  { value: 'level-asc', label: 'Difficulty: low to high' },
+  { value: 'level-desc', label: 'Difficulty: high to low' },
   { value: 'oldest',   label: 'Oldest' },
   { value: 'popular',  label: 'Most viewed' },
   { value: 'shortest', label: 'Shortest' },

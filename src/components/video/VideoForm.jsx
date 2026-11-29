@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import api from '../../api/axios'
 import { DIFFICULTY_LEVELS } from '../../utils/constants'
 import { getAssetUrl } from '../../utils/helpers'
+import CategorySelection, { categorySelection } from '../category/CategorySelection'
 
 const LEVEL_OPTIONS = Object.entries(DIFFICULTY_LEVELS).map(([value, info]) => [
   value,
@@ -46,7 +47,7 @@ export default function VideoForm({
   const [difficultyLevel, setDifficultyLevel] = useState(
     initial?.difficultyLevel ?? 'LEVEL_1_BEGINNER'
   )
-  const [categoryId, setCategoryId] = useState(String(initial?.categoryId ?? ''))
+  const [categoryIds, setCategoryIds] = useState(() => [...new Set([initial?.parentCategoryId, initial?.categoryId, ...(initial?.categories ?? []).map((c) => c.id)].filter(Boolean).map(String))])
   const [questId, setQuestId] = useState(String(initial?.questId ?? ''))
   const [free, setFree] = useState(initial?.free === true)
   const [status, setStatus] = useState(initial?.status ?? 'PUBLISHED')
@@ -54,13 +55,12 @@ export default function VideoForm({
   const [thumbnailFile, setThumbnailFile] = useState(null)
   const [errors, setErrors] = useState({})
 
-  const { data: categoryTree = [] } = useQuery({
+  const { data: categoryTree = [], isLoading: categoriesLoading, isError: categoriesError, refetch: retryCategories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.get('/api/categories').then((res) => res.data.data),
   })
 
-  const subsOf = (main) =>
-    main.subcategories || main.subCategories || main.children || []
+  const { mainId, subIds } = categorySelection(categoryTree, categoryIds)
 
   // Preview of a newly picked thumbnail. The object URL is released on change.
   const thumbnailPreview = useMemo(() => {
@@ -129,10 +129,12 @@ export default function VideoForm({
       difficultyLevel,
       free,
       questId: questId ? Number(questId) : null,
-      categoryId: categoryId ? Number(categoryId) : null,
+      categoryId: mainId ? Number(mainId) : null,
+      subcategoryIds: subIds.map(Number),
     }
     if (isEdit) {
       payload.status = status
+      if (!mainId && initial?.categoryId) payload.clearCategory = true
     }
 
     onSubmit(payload, { videoFile, thumbnailFile })
@@ -218,27 +220,8 @@ export default function VideoForm({
             </select>
           </div>
 
-          <div>
-            <label className={labelClass}>Category (optional)</label>
-            <select
-              className={inputClass}
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              <option value="" disabled={isEdit && !!initial?.categoryId} className="text-black">
-                No category
-              </option>
-              {categoryTree.map((main) => (
-                <optgroup key={main.id} label={main.name} className="text-black">
-                  {subsOf(main).map((sub) => (
-                    <option key={sub.id} value={sub.id} className="text-black">
-                      {sub.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          {categoriesError && <p role="alert">Could not load categories. <button type="button" onClick={() => retryCategories()}>Try again</button></p>}
+          <CategorySelection categories={categoryTree} ids={categoryIds} onChange={setCategoryIds} emptyLabel="No category" />
         </div>
 
         <div>
@@ -348,7 +331,7 @@ export default function VideoForm({
         ) : (
           <span />
         )}
-        <button type="button" className={primaryBtn} disabled={submitting} onClick={save}>
+        <button type="button" className={primaryBtn} disabled={submitting || categoriesLoading || categoriesError || (categoryIds.length > 0 && !mainId)} onClick={save}>
           {submitting ? 'Saving…' : submitLabel}
         </button>
       </div>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Lock, Plus, BookOpen, SlidersHorizontal } from 'lucide-react'
 import MathText from '../../components/MathText'
 import useCategories from '../../hooks/useCategories'
+import CategorySelection, { categorySelection } from '../../components/category/CategorySelection'
 import { problemApi } from '../../api/problemApi'
 import useAuthStore from '../../store/authStore'
 import { DIFFICULTY_LEVELS } from '../../utils/constants'
@@ -36,20 +37,16 @@ export default function ProblemCatalogPage() {
   const rawPage = Number(searchParams.get('page') || 0)
   const page = Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0
   const [sortBy, descending] = SORTS[sort]
-  const categoryNames = new Map((categories.data ?? []).flatMap((main) => [main, ...(main.children ?? [])]).map((item) => [String(item.id), item.name]))
+  const selection = categorySelection(categories.data ?? [], selectedCategories)
+  const invalidCategories = !!categories.data && selectedCategories.length > 0 && (!selection.mainId || selectedCategories.some((id) => id !== selection.mainId && !selection.subIds.includes(id)))
   const params = { page, size: PAGE_SIZE, sortBy, descending, source, progress,
     ...(selectedCategories.length ? { categoryIds: selectedCategories } : {}), ...(difficulty ? { difficulty } : {}), ...(problemType ? { problemType } : {}) }
-  const result = useQuery({ queryKey: ['problem-catalog', userId, params], queryFn: () => problemApi.browse(params), enabled: !!userId })
+  const result = useQuery({ queryKey: ['problem-catalog', userId, params], queryFn: () => problemApi.browse(params), enabled: !!userId && !invalidCategories })
   const activeCount = [selectedCategories.length > 0, difficulty, problemType, source !== 'all', progress !== 'all'].filter(Boolean).length
 
-  function toggleCategory(id) {
-    const value = String(id)
-    const nextValues = selectedCategories.includes(value) ? selectedCategories.filter((item) => item !== value) : [...selectedCategories, value]
-    if (nextValues.length > 50) return
+  function setCategories(nextValues) {
     const next = new URLSearchParams(searchParams)
-    next.delete('categoryId')
-    next.delete('categoryIds')
-    next.delete('page')
+    next.delete('categoryId'); next.delete('categoryIds'); next.delete('page')
     nextValues.forEach((item) => next.append('categoryIds', item))
     setSearchParams(next)
   }
@@ -78,16 +75,8 @@ export default function ProblemCatalogPage() {
 
     <section aria-label="Problem filters" className="card space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><SlidersHorizontal size={18} className="text-plasma-300" /> Find your practice</h2><button type="button" onClick={clearFilters} disabled={activeCount === 0} className="text-sm font-medium text-plasma-300 disabled:opacity-40">Clear filters{activeCount > 0 ? ` (${activeCount})` : ''}</button></div>
-      <details className="rounded-xl border border-space-500 bg-space-900/40 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-chalk-100">Categories and subcategories{selectedCategories.length ? ` (${selectedCategories.length} selected)` : ''}</summary>
-        <p className="mt-2 text-sm text-chalk-400">Problems must match every selection. A main category also matches its subcategories.</p>
-        {categories.isLoading ? <p className="mt-3 text-sm text-chalk-400">Loading categories…</p> : <div className="mt-3 grid max-h-80 gap-3 overflow-y-auto sm:grid-cols-2">
-          {(categories.data ?? []).map((main) => <fieldset key={main.id} className="rounded-lg border border-white/10 p-3"><legend className="px-1 text-sm font-medium text-white">{main.name}</legend>
-            {[main, ...(main.children ?? [])].map((item, index) => { const id = String(item.id); const checked = selectedCategories.includes(id); return <label key={id} className={`flex items-center gap-2 py-1.5 text-sm text-chalk-200 ${index ? 'ml-4' : 'font-medium'}`}><input type="checkbox" checked={checked} disabled={!checked && selectedCategories.length >= 50} onChange={() => toggleCategory(id)} />{index ? item.name : `All ${main.name}`}</label> })}
-          </fieldset>)}
-        </div>}
-      </details>
-      {selectedCategories.length > 0 && <div className="flex flex-wrap items-center gap-2" aria-label="Selected categories">{selectedCategories.map((id) => <button key={id} type="button" onClick={() => toggleCategory(id)} aria-label={`Remove ${categoryNames.get(id) || `category ${id}`}`} className="rounded-full border border-plasma-400/40 bg-plasma-500/10 px-3 py-1.5 text-sm text-plasma-200">{categoryNames.get(id) || `Category ${id}`} ×</button>)}</div>}
+      <CategorySelection categories={categories.data ?? []} ids={selectedCategories} onChange={setCategories} />
+      {invalidCategories && <p role="alert" className="text-amber-300">These category selections do not share one main category. Choose a category again.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="space-y-2 text-sm text-chalk-300"><span className="block">Difficulty</span><select className="input-field w-full" value={difficulty} onChange={(e) => update('difficulty', e.target.value)}><option value="">All levels</option>{Object.entries(DIFFICULTY_LEVELS).map(([key, level]) => <option key={key} value={key}>Level {level.level} · {level.label}</option>)}</select></label>
         <label className="space-y-2 text-sm text-chalk-300"><span className="block">Answer type</span><select className="input-field w-full" value={problemType} onChange={(e) => update('problemType', e.target.value)}><option value="">All types</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>

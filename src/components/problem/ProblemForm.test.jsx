@@ -116,13 +116,14 @@ describe('ProblemForm embed link', () => {
   })
 })
 
-it('saves multiple categories in selection order for a standalone problem', async () => {
-  api.get.mockResolvedValueOnce({ data: { data: [{ id: 1, name: 'Algebra', children: [{ id: 2, name: 'Equations' }] }, { id: 3, name: 'Geometry', children: [] }] } })
+it('saves one category and multiple subcategories for a standalone problem', async () => {
+  api.get.mockResolvedValueOnce({ data: { data: [{ id: 1, name: 'Algebra', children: [{ id: 2, name: 'Equations' }, { id: 3, name: 'Functions' }] }] } })
   const { user, onSubmit } = renderForm({ ...baseInitial, questId: null, categoryIds: [] })
-  await user.click(await screen.findByLabelText('Equations'))
-  await user.click(screen.getByLabelText('Geometry'))
-  expect(screen.getByText('Primary')).toBeInTheDocument()
+  await screen.findByRole('option', { name: 'Algebra' })
+  await user.selectOptions(screen.getByLabelText('Main category'), '1')
+  await user.click(screen.getByLabelText('Equations'))
+  await user.click(screen.getByLabelText('Functions'))
   for (let i = 0; i < 4; i++) await clickNext(user)
   await user.click(screen.getByRole('button', { name: 'Save' }))
-  expect(onSubmit.mock.calls[0][0]).toMatchObject({ questId: null, categoryIds: [2, 3] })
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ questId: null, categoryIds: [1, 2, 3] })
 })

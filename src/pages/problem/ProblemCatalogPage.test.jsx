@@ -27,7 +27,7 @@ describe('problem catalog', () => {
     expect(screen.getByText(/unlock this problem/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /new problem/i })).toHaveAttribute('href', '/admin/problems/new')
     const user = userEvent.setup()
-    await user.click(screen.getByText('Categories and subcategories'))
+    await user.selectOptions(screen.getByLabelText('Main category'), '1')
     await user.click(screen.getByLabelText('Equations'))
     await user.click(screen.getByLabelText('Functions'))
     await user.click(screen.getByLabelText('Polynomials'))
@@ -37,15 +37,14 @@ describe('problem catalog', () => {
     await user.selectOptions(screen.getByLabelText('Your progress'), 'unfinished')
     await user.selectOptions(screen.getByLabelText('Sort by'), 'created-desc')
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({
-      categoryIds: ['2', '3', '4'], difficulty: 'LEVEL_2_ELEMENTARY', problemType: 'NUMERIC',
+      categoryIds: ['1', '2', '3', '4'], difficulty: 'LEVEL_2_ELEMENTARY', problemType: 'NUMERIC',
       source: 'standalone', progress: 'unfinished', sortBy: 'created', descending: true, page: 0,
     })))
     await user.click(screen.getByRole('button', { name: /Clear filters/ }))
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({
       source: 'all', progress: 'all', sortBy: 'created', page: 0,
     })))
-    expect(screen.getByLabelText('Equations')).not.toBeChecked()
-    expect(screen.getByLabelText('Functions')).not.toBeChecked()
+    expect(screen.getByLabelText('Main category')).toHaveValue('')
   })
 
   it('preserves an old category link and lets the user add and remove selections', async () => {
@@ -53,11 +52,8 @@ describe('problem catalog', () => {
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/problems?categoryId=2&page=1']}><ProblemCatalogPage /></MemoryRouter></QueryClientProvider>)
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ['2'], page: 1 })))
     const user = userEvent.setup()
-    await user.click(screen.getByText(/Categories and subcategories/))
     expect(screen.getByLabelText('Equations')).toBeChecked()
-    await user.click(screen.getByLabelText('All Geometry'))
-    await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ['2', '5'], page: 0 })))
-    await user.click(screen.getByRole('button', { name: 'Remove Equations' }))
+    await user.selectOptions(screen.getByLabelText('Main category'), '5')
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ['5'] })))
   })
 })

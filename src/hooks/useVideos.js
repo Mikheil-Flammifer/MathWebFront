@@ -1,20 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { videoApi } from '../api/videoApi'
 
-export default function useVideos({ query, categoryId, sort } = {}) {
+export default function useVideos({ query, categoryIds = [], level, free, source, sort } = {}) {
+  const filters = { ...(query ? { keyword: query } : {}), ...(categoryIds.length ? { categoryIds } : {}), ...(level ? { level } : {}), ...(free !== '' && free != null ? { free } : {}), ...(source && source !== 'all' ? { source } : {}), ...(sort ? { sort } : {}) }
   return useInfiniteQuery({
-    queryKey: ['videos', { query: query || null, categoryId: categoryId || null, sort: sort || null }],
-    queryFn: async ({ pageParam = 0 }) => {
-      const filters = {}
-      if (categoryId) filters.categoryId = categoryId
-      if (sort) filters.sort = sort
-      const res = query
-        ? await videoApi.search(query, pageParam, 12, filters)
-        : await videoApi.list(pageParam, 12, filters)
-      return res.data.data
-    },
+    queryKey: ['videos', filters],
+    queryFn: async ({ pageParam = 0 }) => (await videoApi.list(pageParam, 12, filters)).data.data,
     initialPageParam: 0,
-    getNextPageParam: (lastPage) =>
-      lastPage.page + 1 < lastPage.totalPages ? lastPage.page + 1 : undefined,
+    getNextPageParam: (lastPage) => lastPage.page + 1 < lastPage.totalPages ? lastPage.page + 1 : undefined,
   })
 }

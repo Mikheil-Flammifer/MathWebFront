@@ -4,6 +4,7 @@ import { getAssetUrl, formatDuration, timeAgo, getDifficultyInfo, getFullName } 
 
 export default function VideoCard({ video }) {
   const diff = getDifficultyInfo(video.difficultyLevel)
+  const subcategories = (video.categories ?? []).filter((item) => item.parentId != null).map((item) => item.name)
 
   return (
     <Link to={`/videos/${video.id}`} className="group block animate-fade-in">
@@ -35,7 +36,7 @@ export default function VideoCard({ video }) {
         <div className="min-w-0 flex-1">
           {video.categoryName && (
             <p className="text-[11px] font-medium text-plasma-400 mb-0.5 truncate">
-              {video.parentCategoryName ? `${video.parentCategoryName} · ${video.categoryName}` : video.categoryName}
+              {video.parentCategoryName ? `${video.parentCategoryName} · ${subcategories.length ? subcategories.join(', ') : video.categoryName}` : video.categoryName}
             </p>
           )}
           <h3 className="text-sm font-medium text-chalk-100 line-clamp-2 group-hover:text-plasma-300 transition-colors">

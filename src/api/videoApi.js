@@ -6,7 +6,7 @@ import api from './axios'
 
 export const videoApi = {
   list: (page = 0, size = 12, filters = {}) =>
-    api.get('/api/videos', { params: { page, size, ...filters } }),
+    api.get('/api/videos', { params: { page, size, ...filters }, paramsSerializer: { indexes: null } }),
 
   // The backend parameter is `keyword`, not `query`.
   search: (keyword, page = 0, size = 12) =>
