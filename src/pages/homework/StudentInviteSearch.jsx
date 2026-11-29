@@ -1,40 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { adminUserApi } from '../../api/adminUserApi'
 import { parseApiError } from '../../utils/parseApiError'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 5
+const SEARCH_DELAY_MS = 250
 
 export default function StudentInviteSearch({ adminId, onInvite, inviting, sentIds }) {
   const [input, setInput] = useState('')
   const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(0)
+  const term = input.trim()
+  useEffect(() => {
+    const timer = setTimeout(() => setKeyword(term), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [term])
+
+  const current = term.length > 0 && term === keyword
   const results = useQuery({
-    queryKey: ['homework-student-search', adminId, keyword, page],
-    queryFn: () => adminUserApi.list({ keyword, page, size: PAGE_SIZE, role: 'STUDENT', active: 'true' }),
-    enabled: !!adminId && keyword.length >= 2,
+    queryKey: ['homework-student-search', adminId, keyword],
+    queryFn: () => adminUserApi.list({ keyword, page: 0, size: PAGE_SIZE, role: 'STUDENT', active: 'true' }),
+    enabled: !!adminId && current,
     retry: false,
   })
 
-  function search(event) {
-    event.preventDefault()
-    const term = input.trim()
-    if (term.length < 2) return
-    setPage(0)
-    setKeyword(term)
-  }
-
   return <div className="card p-4 space-y-4">
-    <form onSubmit={search} className="flex flex-wrap items-end gap-3">
-      <div className="flex-1 min-w-48"><label htmlFor="student-search" className="block text-sm mb-2">Find a student by name or email</label>
-        <input id="student-search" type="search" maxLength={100} className="input-field w-full" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Name or email" />
-      </div>
-      <button className="btn-primary" disabled={input.trim().length < 2}>Search</button>
-    </form>
-    <p className="text-sm text-chalk-400">Search for a student, then send an invitation. They must accept before you can assign work.</p>
-    {keyword && <div aria-live="polite" className="space-y-3">
-      <p className="text-sm text-chalk-400">Results for “{keyword}”</p>
-      {results.isLoading ? <p>Searching students…</p> : results.isError ?
+    <div><label htmlFor="student-search" className="block text-sm mb-2">Find a student by name or email</label>
+      <input id="student-search" type="search" maxLength={100} autoComplete="off" className="input-field w-full" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Start typing a name or email" />
+    </div>
+    <p className="text-sm text-chalk-400">Choose a student and send an invitation. They must accept before you can assign work.</p>
+    {term && <div aria-live="polite" className="space-y-3">
+      {!current || results.isLoading ? <p>Searching students…</p> : results.isError ?
         <p role="alert">{parseApiError(results.error, 'Could not search students.').message} <button type="button" onClick={() => results.refetch()} className="underline">Try again</button></p> :
         results.data?.content?.length ? <ul className="space-y-2">{results.data.content.map((student) => {
           const name = `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email
@@ -44,11 +39,7 @@ export default function StudentInviteSearch({ adminId, onInvite, inviting, sentI
             <button type="button" className="btn-secondary" disabled={inviting || sent || !student.emailVerified} aria-label={`Invite ${name}`} onClick={() => onInvite(student.id)}>{sent ? 'Invitation sent' : 'Invite'}</button>
           </li>
         })}</ul> : <p className="text-chalk-400">No active students found.</p>}
-      {results.data?.totalPages > 1 && <nav aria-label="Student search pages" className="flex items-center gap-3 text-sm">
-        <button type="button" className="btn-secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button>
-        <span>Page {page + 1} of {results.data.totalPages}</span>
-        <button type="button" className="btn-secondary" disabled={results.data.last} onClick={() => setPage((p) => p + 1)}>Next</button>
-      </nav>}
+      {current && results.data && !results.data.last && <p className="text-sm text-chalk-400">Showing the first 5 matches. Type more to narrow the list.</p>}
     </div>}
   </div>
 }

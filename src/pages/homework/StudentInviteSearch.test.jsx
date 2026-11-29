@@ -23,22 +23,26 @@ beforeEach(() => {
 })
 
 describe('admin student invitations', () => {
-  it('searches by full name and invites a verified student', async () => {
+  it('updates five suggestions while typing and invites a verified student', async () => {
     useAuthStore.setState({ user: { id: 1, role: 'ADMIN' }, isAuthenticated: true })
-    adminUserApi.list.mockResolvedValue({ content: [
-      { id: 15, firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', emailVerified: true },
-      { id: 16, firstName: 'Alan', lastName: 'Turing', email: 'alan@example.com', emailVerified: false },
-    ], totalPages: 1, last: true })
+    adminUserApi.list.mockImplementation(async ({ keyword }) => ({ content: keyword === 'M' ? [
+      { id: 15, firstName: 'Mia', lastName: 'Smith', email: 'mia@example.com', emailVerified: true },
+      { id: 16, firstName: 'Mark', lastName: 'Jones', email: 'mark@example.com', emailVerified: false },
+    ] : [{ id: 15, firstName: 'Mia', lastName: 'Smith', email: 'mia@example.com', emailVerified: true }], totalPages: 1, last: true }))
     homeworkApi.invite.mockResolvedValue({})
     const user = userEvent.setup()
     show()
     expect(adminUserApi.list).not.toHaveBeenCalled()
-    await user.type(screen.getByLabelText('Find a student by name or email'), 'Ada Lovelace')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
-    expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
-    expect(adminUserApi.list).toHaveBeenCalledWith({ keyword: 'Ada Lovelace', page: 0, size: 10, role: 'STUDENT', active: 'true' })
-    expect(screen.getByRole('button', { name: 'Invite Alan Turing' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Invite Ada Lovelace' }))
+    const search = screen.getByLabelText('Find a student by name or email')
+    await user.type(search, 'M')
+    expect(await screen.findByText('mark@example.com')).toBeInTheDocument()
+    expect(adminUserApi.list).toHaveBeenCalledWith({ keyword: 'M', page: 0, size: 5, role: 'STUDENT', active: 'true' })
+    expect(screen.getByRole('button', { name: 'Invite Mark Jones' })).toBeDisabled()
+    await user.type(search, 'i')
+    expect(screen.queryByText('mark@example.com')).not.toBeInTheDocument()
+    await waitFor(() => expect(adminUserApi.list).toHaveBeenLastCalledWith({ keyword: 'Mi', page: 0, size: 5, role: 'STUDENT', active: 'true' }))
+    expect(await screen.findByText('mia@example.com')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Invite Mia Smith' }))
     await waitFor(() => expect(homeworkApi.invite).toHaveBeenCalledWith(15))
     expect(await screen.findByText('Invitation sent')).toBeInTheDocument()
   })
