@@ -6,6 +6,7 @@ import useAuthStore from '../../store/authStore'
 import { homeworkApi } from '../../api/homeworkApi'
 import { parseApiError } from '../../utils/parseApiError'
 import { dateTime } from './homeworkUtils'
+import StudentInviteSearch from './StudentInviteSearch'
 
 function Pagination({ page, data, setPage }) {
   if (!data || (data.totalPages <= 1 && page === 0)) return null
@@ -19,17 +20,21 @@ function Pagination({ page, data, setPage }) {
 export default function HomeworkPage() {
   const user = useAuthStore((s) => s.user)
   const staff = user?.role === 'TEACHER' || user?.role === 'ADMIN'
+  const admin = user?.role === 'ADMIN'
   const [page, setPage] = useState(0)
   const [connectionPage, setConnectionPage] = useState(0)
   const [studentId, setStudentId] = useState('')
+  const [sentIds, setSentIds] = useState([])
   const client = useQueryClient()
   const assignments = useQuery({ queryKey: ['homework', user?.id, page], queryFn: () => homeworkApi.list(page), enabled: !!user?.id })
   const connections = useQuery({ queryKey: ['homework-connections', user?.id, connectionPage], queryFn: () => homeworkApi.connections(connectionPage), enabled: !!user?.id })
   const change = useMutation({
     mutationFn: ({ action, id }) => action === 'invite' ? homeworkApi.invite(id) : action === 'accept' ? homeworkApi.accept(id) : homeworkApi.removeConnection(id),
-    onSuccess: (_, { action }) => {
+    onSuccess: (_, { action, id }) => {
       toast.success(action === 'invite' ? 'Invitation sent' : action === 'accept' ? 'Invitation accepted' : 'Connection removed')
       setStudentId('')
+      if (action === 'invite') setSentIds((current) => [...current, id])
+      if (action === 'remove') setSentIds([])
       client.invalidateQueries({ queryKey: ['homework-connections'] })
     },
     onError: (error) => toast.error(parseApiError(error).message),
@@ -64,7 +69,8 @@ export default function HomeworkPage() {
 
     <section className="space-y-4" aria-labelledby="connections-heading">
       <h2 id="connections-heading" className="text-xl font-semibold">{staff ? 'Students' : 'Teachers and invitations'}</h2>
-      {staff ? <form className="card p-4 flex flex-wrap items-end gap-3" onSubmit={invite}>
+      {admin ? <StudentInviteSearch adminId={user?.id} sentIds={sentIds} inviting={change.isPending}
+        onInvite={(id) => change.mutate({ action: 'invite', id })} /> : staff ? <form className="card p-4 flex flex-wrap items-end gap-3" onSubmit={invite}>
         <div className="flex-1 min-w-48"><label htmlFor="student-id" className="block text-sm mb-2">Invite a student by their ID</label><input id="student-id" type="number" min="1" step="1" required className="input-field w-full" value={studentId} onChange={(e) => setStudentId(e.target.value)} /></div>
         <button className="btn-primary" disabled={change.isPending}>Send invitation</button>
         <p className="w-full text-sm text-chalk-400">Ask your student for the ID shown on their Homework page. They must accept before you can assign work.</p>
