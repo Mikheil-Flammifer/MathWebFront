@@ -9,8 +9,7 @@ export default function MobileNav() {
       aria-label="Main"
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-space-500 safe-area-inset-bottom"
     >
-      {/* grid-cols-5 matches the 5 items in NAV_ITEMS. Change it if you add or remove one. */}
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink

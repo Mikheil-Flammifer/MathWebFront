@@ -8,9 +8,7 @@ export const userApi = {
   getProgress:    ()      => api.get('/api/users/me/progress'),
   uploadAvatar:   (file) => {
     const form = new FormData()
-    form.append('avatar', file)
-    return api.post('/api/users/me/avatar', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    form.append('file', file)
+    return api.post('/api/users/me/avatar', form)
   },
 }

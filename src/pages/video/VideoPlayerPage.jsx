@@ -1,5 +1,4 @@
 import { Link, useParams } from 'react-router-dom'
-import ReactPlayer from 'react-player'
 import { Eye, AlertTriangle, Pencil } from 'lucide-react'
 import useAuthStore from '../../store/authStore'
 import { ROLES } from '../../utils/constants'
@@ -7,7 +6,7 @@ import useVideo from '../../hooks/useVideoPlayer'
 import PaywallGate from '../../components/video/PaywallGate'
 import CommentSection from '../../components/video/CommentSection'
 import EmptyState from '../../components/common/EmptyState'
-import { getDifficultyInfo, getFullName, formatDate } from '../../utils/helpers'
+import { getAssetUrl, getDifficultyInfo, getFullName, formatDate } from '../../utils/helpers'
 
 export default function VideoPlayerPage() {
   const { id } = useParams()
@@ -44,11 +43,11 @@ export default function VideoPlayerPage() {
         <PaywallGate videoTitle={video.title} />
       ) : (
         <div className="aspect-video rounded-xl overflow-hidden bg-black">
-          <ReactPlayer
-            src={video.streamUrl}
+          <video
+            src={getAssetUrl(video.streamUrl)}
+            crossOrigin="use-credentials"
             controls
-            width="100%"
-            height="100%"
+            className="w-full h-full"
           />
         </div>
       )}

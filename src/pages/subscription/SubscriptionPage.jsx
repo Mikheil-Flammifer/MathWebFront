@@ -3,12 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Loader2, Clock, AlertCircle } from 'lucide-react'
 import { fetchPlans } from '../../api/plansApi'
+import { createPaddleCheckout } from '../../api/paddleApi'
 import { fetchMySubscription } from '../../api/subscriptionApi'
 import { getPaddle, onPaddleEvent } from '../../utils/paddle'
 import useAuthStore from '../../store/authStore'
 
 const POLL_INTERVAL_MS = 2000
-const MAX_POLL_ATTEMPTS = 15 // about 30 seconds
+const MAX_POLL_ATTEMPTS = 15
 const AFTER_ACTIVE_REDIRECT = '/home'
 
 const formatPrice = (priceCents, currency) =>
@@ -29,6 +30,7 @@ function Banner({ tone, icon: Icon, children }) {
     info: 'border-plasma-500/30 bg-plasma-500/10 text-plasma-200',
     warn: 'border-amber-500/30 bg-amber-500/10 text-amber-200',
   }
+
   return (
     <div
       role="status"
@@ -47,11 +49,11 @@ export default function SubscriptionPage() {
   const user = useAuthStore((s) => s.user)
   const updateUser = useAuthStore((s) => s.updateUser)
 
-  // idle -> activating -> active | delayed
   const [phase, setPhase] = useState('idle')
   const [openingCode, setOpeningCode] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const completedHandledRef = useRef(false)
+  const transactionIdRef = useRef(null)
 
   const {
     data: plans,
@@ -72,29 +74,34 @@ export default function SubscriptionPage() {
     staleTime: 0,
   })
 
-  // Load Paddle.js early so the click opens instantly. Errors show only on Buy.
   useEffect(() => {
     if (isAuthenticated) {
       getPaddle().catch(() => {})
     }
   }, [isAuthenticated])
 
-  // "checkout.completed" only means "paid". It never unlocks anything by itself.
   useEffect(() => {
     const unsubscribe = onPaddleEvent((event) => {
       if (event?.name !== 'checkout.completed' || completedHandledRef.current) {
         return
       }
+
+      if (event?.data?.transaction_id !== transactionIdRef.current) {
+        return
+      }
+
       completedHandledRef.current = true
+
       getPaddle()
         .then((Paddle) => Paddle.Checkout.close())
         .catch(() => {})
+
       setPhase('activating')
     })
+
     return unsubscribe
   }, [])
 
-  // Poll the server until it says isActive === true.
   useEffect(() => {
     if (phase !== 'activating') return undefined
 
@@ -104,9 +111,12 @@ export default function SubscriptionPage() {
 
     const tick = async () => {
       attempts += 1
+
       try {
         const subscription = await fetchMySubscription()
+
         if (cancelled) return
+
         if (subscription?.isActive === true) {
           queryClient.setQueryData(['mySubscription', user?.id], subscription)
           queryClient.invalidateQueries({ queryKey: ['me'] })
@@ -115,28 +125,32 @@ export default function SubscriptionPage() {
           return
         }
       } catch (error) {
-        // a failed poll is not a failed payment: keep trying until the limit
         console.warn('Subscription poll failed', error)
       }
+
       if (cancelled) return
+
       if (attempts >= MAX_POLL_ATTEMPTS) {
         setPhase('delayed')
         return
       }
+
       timer = setTimeout(tick, POLL_INTERVAL_MS)
     }
 
     timer = setTimeout(tick, 0)
+
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
   }, [phase, queryClient, updateUser, user?.id])
 
-  // Access is confirmed: go to the videos page.
   useEffect(() => {
     if (phase !== 'active') return undefined
+
     const timer = setTimeout(() => navigate(AFTER_ACTIVE_REDIRECT), 1500)
+
     return () => clearTimeout(timer)
   }, [phase, navigate])
 
@@ -148,20 +162,21 @@ export default function SubscriptionPage() {
       return
     }
 
-    // The backend needs the user id as a NUMBER in customData.
-    const userId = Number(user?.id)
-    if (!Number.isInteger(userId) || userId <= 0) {
-      setErrorMessage('Could not read your account id. Please log in again.')
-      return
-    }
-
     setOpeningCode(plan.code)
+
     try {
       const Paddle = await getPaddle()
+      const checkout = await createPaddleCheckout(plan.code)
+
+      if (!checkout?.transactionId) {
+        throw new Error('Checkout response is missing a transaction ID')
+      }
+
       completedHandledRef.current = false
+      transactionIdRef.current = checkout.transactionId
+
       Paddle.Checkout.open({
-        items: [{ priceId: plan.paddlePriceId, quantity: 1 }],
-        customData: { userId },
+        transactionId: checkout.transactionId,
       })
     } catch (error) {
       console.error('Paddle checkout failed to open', error)

@@ -48,6 +48,9 @@ const AdminVideoCreatePage = lazy(() => import('./pages/video/AdminVideoCreatePa
 const AdminVideoEditPage = lazy(() => import('./pages/video/AdminVideoEditPage'))
 const AdminCategoriesPage = lazy(() => import('./pages/category/AdminCategoriesPage'))
 const AdminUsersPage = lazy(() => import('./pages/user/AdminUsersPage'))
+const HomeworkPage = lazy(() => import('./pages/homework/HomeworkPage'))
+const HomeworkDetailPage = lazy(() => import('./pages/homework/HomeworkDetailPage'))
+const HomeworkCreatePage = lazy(() => import('./pages/homework/HomeworkCreatePage'))
 
 // Protected route wrapper
 const ProtectedRoute = ({ children }) => {
@@ -123,11 +126,15 @@ export default function App() {
           <Route path="/progress/mistakes" element={<MistakesPage />} />
 
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/homework" element={<HomeworkPage />} />
+          <Route path="/homework/invitations" element={<HomeworkPage />} />
+          <Route path="/homework/:id" element={<HomeworkDetailPage />} />
 
           <Route path="/profile" element={<ProfilePage />} />
 
           {/* Staff only: ADMIN or TEACHER */}
           <Route element={<StaffRoute />}>
+            <Route path="/homework/new" element={<HomeworkCreatePage />} />
             <Route path="/admin/problems/new" element={<AdminProblemCreatePage />} />
             <Route path="/admin/problems/:id/edit" element={<AdminProblemEditPage />} />
 

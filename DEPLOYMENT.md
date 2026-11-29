@@ -1,62 +1,47 @@
-SPRING_PROFILES_ACTIVE=prod
-```
+# Production deployment
 
-The API CORS setting must contain the exact frontend origin, with no trailing
-slash. Both domains must use HTTPS and the same registrable domain so that the
-backend's secure `SameSite=Lax` authentication cookies work.
+The frontend is a static Vite app served by an unprivileged Nginx container.
+Build-time `VITE_*` values are public and embedded in the browser bundle. Never
+put API keys, webhook secrets, or other server credentials in them.
 
-## 3. Build and run the frontend container
+## Configuration
+
+Copy `.env.production.example` to `.env.production` and set the real values:
+
+- `VITE_API_BASE_URL`: HTTPS API origin, without a path or trailing slash,
+  for example `https://api.example.com`. This is also included in the
+  container's Content Security Policy. Rebuild when it changes.
+- `VITE_PADDLE_ENV`: `production` for live payments or `sandbox` for staging.
+- `VITE_PADDLE_CLIENT_TOKEN`: the corresponding public Paddle client token.
+- `VITE_SENTRY_DSN` and `VITE_SENTRY_ENVIRONMENT`: optional browser reporting.
+
+Configure the backend for production separately. Its CORS allowed origins
+must include the exact HTTPS frontend origin, and its cookie and Paddle settings
+must match the deployment. The frontend and API should use the same registrable
+domain for the backend's secure `SameSite=Lax` cookies. Configure Paddle's
+approved domain, checkout URL, and webhook on the backend and with Paddle.
+
+## Build and run
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml up --build -d
 ```
 
-The container binds only to `127.0.0.1:8081`. Put a TLS reverse proxy in front
-of it; do not expose port 8081 directly to the internet.
+The container listens on `127.0.0.1:8081`. Put a TLS reverse proxy in front of
+it and forward the original host and protocol; do not expose that port directly.
+Configure HTTPS and HTTP-to-HTTPS redirects at the proxy. Add HSTS there after
+confirming HTTPS works for the intended domains.
 
-Example host Nginx virtual host. Replace certificate paths with your real ones:
+Before release, check `/healthz`, client-side route refreshes, browser console
+and network errors, login, session refresh and logout, avatar upload, video
+playback, and a Paddle sandbox checkout with webhook-driven access. Verify these
+again with the actual production domains and configuration. Browser Content
+Security Policy restrictions may need adjustment for the actual media or payment
+providers; allow only the origins in use.
 
-```nginx
-server {
-    listen 80;
-    server_name app.example.com;
-    return 301 https://$host$request_uri;
-}
+## Staging checks
 
-server {
-    listen 443 ssl http2;
-    server_name app.example.com;
-
-    ssl_certificate     /etc/nginx/certs/app-fullchain.pem;
-    ssl_certificate_key /etc/nginx/certs/app-privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-
-    location / {
-        proxy_pass http://127.0.0.1:8081;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-## 4. Configure Sentry
-
-Create a browser JavaScript project in Sentry and set its public DSN as
-`VITE_SENTRY_DSN`. Keep `SENTRY_AUTH_TOKEN` only as a GitHub Actions secret if
-you later upload source maps; it must never be a `VITE_*` variable.
-
-## 5. Configure staging E2E checks
-
-Create a GitHub `staging` environment. Add these protected values:
-
-- Variable: `E2E_APP_URL`
-- Variable: `E2E_API_URL`
-- Secret: `E2E_EMAIL`
-- Secret: `E2E_PASSWORD`
-
-Use a dedicated non-admin test account. The staging workflow verifies login,
-cookie-backed session persistence after reload, and logout.
+The staging workflow uses GitHub environment variables `E2E_APP_URL` and
+`E2E_API_URL`, and secrets `E2E_EMAIL` and `E2E_PASSWORD`. Use a dedicated
+non-admin test account. Keep any Sentry source-map upload token in CI secrets,
+never in a `VITE_*` value.
