@@ -1,6 +1,8 @@
 import { NavLink } from 'react-router-dom'
 import { NAV_ITEMS } from './navItems'
 
+const MOBILE_LINKS = ['/home', '/quests', '/problems', '/homework', '/profile']
+
 // Bottom tab bar for small screens. The header, search and drawer
 // live in Topbar and Sidebar.
 export default function MobileNav() {
@@ -9,8 +11,8 @@ export default function MobileNav() {
       aria-label="Main"
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-space-500 safe-area-inset-bottom"
     >
-      <ul className="grid grid-cols-6">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      <ul className="grid grid-cols-5">
+        {NAV_ITEMS.filter(({ to }) => MOBILE_LINKS.includes(to)).map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
               to={to}

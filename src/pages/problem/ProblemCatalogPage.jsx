@@ -71,7 +71,7 @@ export default function ProblemCatalogPage() {
             <div className="flex flex-wrap gap-2">{(problem.categories ?? []).map((c) => <span key={c.id} className="rounded-full border border-white/10 px-2.5 py-1 text-sm text-chalk-300">{c.name}</span>)}</div>
             {problem.solved && <span className="text-sm text-emerald-400">Solved</span>}</>
           return problem.locked ? <div key={problem.id} className="card space-y-4 p-5">{content}{problem.questId && <Link className="text-sm text-plasma-300" to={`/quests/${problem.questId}`}>View quest</Link>}</div> :
-            <Link key={problem.id} to={`/problems/${problem.id}`} className="card block space-y-4 p-5 transition hover:-translate-y-0.5 hover:border-plasma-400">{content}</Link>
+            <Link key={problem.id} to={`/problems/${problem.id}`} state={{ fromProblemCatalog: true }} className="card block space-y-4 p-5 transition hover:-translate-y-0.5 hover:border-plasma-400">{content}</Link>
         })}</div>}
       <nav aria-label="Problem pages" className="flex items-center justify-between gap-4"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button><span className="text-sm text-chalk-400">Page {page + 1} of {Math.max(1, result.data.totalPages)}</span><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => setPage((p) => p + 1)}>Next</button></nav>
     </>}

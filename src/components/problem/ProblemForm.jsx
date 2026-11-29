@@ -123,7 +123,7 @@ export default function ProblemForm({
   const [explanationFile, setExplanationFile] = useState(null);
   const [explanationRemoved, setExplanationRemoved] = useState(false);
 
-  const { data: categoryTree = [] } = useQuery({
+  const { data: categoryTree = [], isLoading: categoriesLoading, isError: categoriesError, refetch: retryCategories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.get('/api/categories').then((res) => res.data.data),
   });
@@ -397,12 +397,15 @@ export default function ProblemForm({
           <div>
             <fieldset>
               <legend className={labelClass}>Categories and subcategories</legend>
-              <p className={helpClass}>Select every topic that applies. The first selected is the primary category.</p>
+              <p className={helpClass}>Select up to 50 topics. The first selected is the primary category used for sorting.</p>
+              {categoriesLoading && <p className={helpClass}>Loading categories…</p>}
+              {categoriesError && <p role="alert" className="mt-2 text-sm text-red-300">Could not load categories. <button type="button" className="underline" onClick={() => retryCategories()}>Try again</button></p>}
+              {!categoriesLoading && !categoriesError && categoryTree.length === 0 && <p className={helpClass}>No categories are available. Ask an admin to create one.</p>}
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {categoryTree.map((main) => <div key={main.id} className="rounded-lg border border-white/10 p-3">
                   {[main, ...subsOf(main)].map((category, index) => <label key={category.id} className={`flex items-center gap-2 py-1 text-sm text-white/80 ${index ? 'ml-4' : 'font-semibold'}`}>
-                    <input type="checkbox" checked={categoryIds.includes(String(category.id))} onChange={() => setCategoryIds((current) => current.includes(String(category.id)) ? current.filter((id) => id !== String(category.id)) : [...current, String(category.id)])} />
-                    {category.name}
+                    <input type="checkbox" checked={categoryIds.includes(String(category.id))} disabled={categoryIds.length >= 50 && !categoryIds.includes(String(category.id))} onChange={() => setCategoryIds((current) => current.includes(String(category.id)) ? current.filter((id) => id !== String(category.id)) : [...current, String(category.id)])} />
+                    {category.name}{categoryIds[0] === String(category.id) && <span className="text-xs text-violet-300">Primary</span>}
                   </label>)}
                 </div>)}
               </div>

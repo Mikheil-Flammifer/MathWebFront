@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { ArrowLeft, CheckCircle2, Eye, Lightbulb, Pencil } from 'lucide-react'
@@ -47,6 +47,7 @@ function HintCard({ hint, number }) {
 
 function ProblemView({ id }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const isStaff = useAuthStore((s) => s.isAdminOrTeacher())
 
@@ -182,7 +183,9 @@ function ProblemView({ id }) {
     : data.explanationImagePath
   const correctAnswer = data.correctAnswer
   const correctOptionId = data.correctOptionId ?? null
-  const mapLink = data.questId ? `/quests/${data.questId}` : '/problems'
+  const fromCatalog = location.state?.fromProblemCatalog === true
+  const mapLink = data.questId && !fromCatalog ? `/quests/${data.questId}` : '/problems'
+  const backLabel = data.questId && !fromCatalog ? 'map' : 'problems'
 
   const options = [...(data.answerOptions || [])].sort(
     (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
@@ -225,7 +228,7 @@ function ProblemView({ id }) {
           to={mapLink}
           className="inline-flex items-center gap-1 text-sm opacity-80 hover:opacity-100"
         >
-          <ArrowLeft size={16} /> Back to {data.questId ? 'map' : 'problems'}
+          <ArrowLeft size={16} /> Back to {backLabel}
         </Link>
 
         {isStaff && (
@@ -245,10 +248,7 @@ function ProblemView({ id }) {
               className="inline-block w-3 h-3 rounded-full"
               style={{ background: theme.color }}
             />
-            <span className="font-semibold">{data.mainCategoryName}</span>
-            {data.categoryName && data.categoryName !== data.mainCategoryName && (
-              <span className="opacity-70">· {data.categoryName}</span>
-            )}
+            <span className="font-semibold">{data.categories?.length ? data.categories.map((category) => category.name).join(' · ') : [data.mainCategoryName, data.categoryName !== data.mainCategoryName && data.categoryName].filter(Boolean).join(' · ') || 'Uncategorized'}</span>
           </span>
           <span className={revealed ? 'text-amber-300' : 'opacity-70'}>
             {revealed ? '0 XP (answer revealed)' : `${xpReward} XP`}
@@ -478,7 +478,7 @@ function ProblemView({ id }) {
             />
           )}
           <button className="btn-primary" onClick={() => navigate(mapLink)}>
-            {revealed ? 'Continue' : 'Back to map'}
+            {revealed ? 'Continue' : `Back to ${backLabel}`}
           </button>
         </div>
       )}

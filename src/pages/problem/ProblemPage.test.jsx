@@ -101,3 +101,10 @@ describe('ProblemPage embed iframe', () => {
     expect(screen.queryByTitle('Interactive graph')).toBeNull()
   })
 })
+
+it('shows all categories on a standalone problem', async () => {
+  problemApi.getById.mockResolvedValue({ ...baseProblem, questId: null, categories: [{ id: 1, name: 'Algebra' }, { id: 2, name: 'Geometry' }] })
+  renderPage()
+  expect(await screen.findByText('Algebra · Geometry')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /back to problems/i })).toHaveAttribute('href', '/problems')
+})

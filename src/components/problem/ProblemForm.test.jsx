@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import ProblemForm from './ProblemForm'
+import api from '../../api/axios'
 
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn().mockResolvedValue({ data: { data: [] } }) },
@@ -113,4 +114,15 @@ describe('ProblemForm embed link', () => {
 
     expect(onSubmit).not.toHaveBeenCalled()
   })
+})
+
+it('saves multiple categories in selection order for a standalone problem', async () => {
+  api.get.mockResolvedValueOnce({ data: { data: [{ id: 1, name: 'Algebra', children: [{ id: 2, name: 'Equations' }] }, { id: 3, name: 'Geometry', children: [] }] } })
+  const { user, onSubmit } = renderForm({ ...baseInitial, questId: null, categoryIds: [] })
+  await user.click(await screen.findByLabelText('Equations'))
+  await user.click(screen.getByLabelText('Geometry'))
+  expect(screen.getByText('Primary')).toBeInTheDocument()
+  for (let i = 0; i < 4; i++) await clickNext(user)
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ questId: null, categoryIds: [2, 3] })
 })
