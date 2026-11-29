@@ -1,9 +1,35 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { Search, X, Menu } from 'lucide-react'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Search, X, Menu, PlayCircle } from 'lucide-react'
+import { videoApi } from '../../api/videoApi'
+import useAuthStore from '../../store/authStore'
+import { getAssetUrl } from '../../utils/helpers'
 import Logo from '../common/Logo'
 import UserMenu from './UserMenu'
 import NotificationBell from '../notification/NotificationBell'
+
+function LessonThumbnail({ path }) {
+  const [failedPath, setFailedPath] = useState(null)
+  return <span className="grid h-12 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-space-700 text-plasma-300" aria-hidden="true">
+    {path && failedPath !== path ? <img src={getAssetUrl(path)} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailedPath(path)} /> : <PlayCircle size={20} />}
+  </span>
+}
+
+function LessonSuggestions({ open, current, loading, error, data }) {
+  if (!open) return null
+  return <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl" aria-live="polite">
+    {!current || loading ? <p className="px-3 py-2 text-sm text-chalk-400">Searching lessons…</p> : error ?
+      <p className="px-3 py-2 text-sm text-chalk-400">Could not load suggestions. Press Enter to search.</p> :
+      data?.content?.length ? <ul className="space-y-1">{data.content.map((video) => <li key={video.id}>
+        <Link to={`/videos/${video.id}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-chalk-100 hover:bg-space-700 focus:bg-space-700 focus:outline-none">
+          <LessonThumbnail path={video.thumbnailPath} />
+          <span className="min-w-0"><span className="block truncate font-medium">{video.title}</span>{video.categoryName && <span className="block truncate text-chalk-400">{video.categoryName}</span>}</span>
+        </Link>
+      </li>)}</ul> : <p className="px-3 py-2 text-sm text-chalk-400">No matching lessons found.</p>}
+    {current && data && !data.last && <p className="px-3 pt-2 text-sm text-chalk-400">Showing the first 5 matches. Press Enter to see all results.</p>}
+  </div>
+}
 
 export default function Topbar({ onMobileMenuClick }) {
   const navigate = useNavigate()
@@ -11,6 +37,29 @@ export default function Topbar({ onMobileMenuClick }) {
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') || '')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [active, setActive] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  const userId = useAuthStore((s) => s.user?.id)
+  const term = q.trim()
+  useEffect(() => {
+    const timer = setTimeout(() => setKeyword(term), 250)
+    return () => clearTimeout(timer)
+  }, [term])
+  const current = !!term && term === keyword
+  const suggestions = useQuery({
+    queryKey: ['lesson-suggestions', userId, keyword],
+    queryFn: () => videoApi.search(keyword, 0, 5).then((res) => res.data.data),
+    enabled: !!userId && active && current,
+    retry: false,
+  })
+  const suggestionsProps = { open: active && !!term, current, loading: suggestions.isLoading,
+    error: suggestions.isError, data: current ? suggestions.data : null }
+  const searchBlur = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setActive(false)
+  }
+  const searchKeyDown = (event) => {
+    if (event.key === 'Escape') setActive(false)
+  }
 
   // Sync search input with URL
   useEffect(() => {
@@ -20,6 +69,7 @@ export default function Topbar({ onMobileMenuClick }) {
   // Close search on route change
   useEffect(() => {
     setSearchOpen(false)
+    setActive(false)
   }, [location])
 
   const submit = (e) => {
@@ -27,6 +77,7 @@ export default function Topbar({ onMobileMenuClick }) {
     const term = q.trim()
     navigate(term ? `/home?q=${encodeURIComponent(term)}` : '/home')
     setSearchOpen(false)
+    setActive(false)
   }
 
   return (
@@ -40,12 +91,13 @@ export default function Topbar({ onMobileMenuClick }) {
       </button>
 
       {/* Search - Desktop */}
-      <form onSubmit={submit} className="hidden sm:block flex-1 max-w-xl" role="search">
+      <form onSubmit={submit} onBlur={searchBlur} onKeyDown={searchKeyDown} className="hidden sm:block flex-1 max-w-xl" role="search">
         <div className="relative">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-chalk-500 pointer-events-none" />
           <input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); setActive(true) }}
+            onFocus={() => setActive(true)}
             placeholder="Search lessons, e.g. quadratic equations"
             className="input-field pl-10 pr-10 py-2.5 bg-space-800/80 touch-target"
             aria-label="Search videos"
@@ -60,6 +112,7 @@ export default function Topbar({ onMobileMenuClick }) {
               <X size={14} />
             </button>
           )}
+          <LessonSuggestions {...suggestionsProps} />
         </div>
       </form>
 
@@ -82,12 +135,14 @@ export default function Topbar({ onMobileMenuClick }) {
       {/* Mobile Search Bar (slides down) */}
       {searchOpen && (
         <div className="sm:hidden absolute top-16 left-0 right-0 bg-space-800/95 backdrop-blur-md border-b border-space-500 p-4">
-          <form onSubmit={submit} className="relative">
+          <form onSubmit={submit} onBlur={searchBlur} onKeyDown={searchKeyDown} className="relative" role="search">
             <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-chalk-500" />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => { setQ(e.target.value); setActive(true) }}
+              onFocus={() => setActive(true)}
               placeholder="Search lessons..."
+              aria-label="Search videos on mobile"
               autoFocus
               className="w-full pl-12 pr-12 py-3 rounded-xl bg-space-700 border border-space-500 text-chalk-50 placeholder:text-chalk-600 focus:outline-none focus:border-plasma-500 text-lg"
             />
@@ -99,6 +154,7 @@ export default function Topbar({ onMobileMenuClick }) {
             >
               <X size={24} />
             </button>
+            <LessonSuggestions {...suggestionsProps} />
           </form>
         </div>
       )}

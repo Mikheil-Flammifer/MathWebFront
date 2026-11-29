@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-import { Lock, Plus, BookOpen } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Lock, Plus, BookOpen, SlidersHorizontal } from 'lucide-react'
 import MathText from '../../components/MathText'
 import useCategories from '../../hooks/useCategories'
 import { problemApi } from '../../api/problemApi'
@@ -9,71 +8,91 @@ import useAuthStore from '../../store/authStore'
 import { DIFFICULTY_LEVELS } from '../../utils/constants'
 
 const PAGE_SIZE = 12
+const TYPES = { MULTIPLE_CHOICE: 'Multiple choice', OPEN_ANSWER: 'Open answer', NUMERIC: 'Numeric' }
+const SORTS = {
+  'difficulty-asc': ['difficulty', false], 'difficulty-desc': ['difficulty', true],
+  'category-asc': ['category', false], 'category-desc': ['category', true],
+  'created-desc': ['created', true], 'created-asc': ['created', false],
+}
 
 export default function ProblemCatalogPage() {
-  const [category, setCategory] = useState('')
-  const [difficulty, setDifficulty] = useState('')
-  const [sort, setSort] = useState('difficulty')
-  const [descending, setDescending] = useState(false)
-  const [page, setPage] = useState(0)
+  const [searchParams, setSearchParams] = useSearchParams()
   const role = useAuthStore((s) => s.user?.role)
   const userId = useAuthStore((s) => s.user?.id)
   const staff = role === 'ADMIN' || role === 'TEACHER'
   const categories = useCategories()
-  const params = { page, size: PAGE_SIZE, sortBy: sort, descending,
-    ...(category ? { categoryId: category } : {}), ...(difficulty ? { difficulty } : {}) }
-  const result = useQuery({ queryKey: ['problem-catalog', userId, params], queryFn: () => problemApi.browse(params) })
+  const categoryParam = searchParams.get('categoryId') || ''
+  const category = /^[1-9]\d*$/.test(categoryParam) ? categoryParam : ''
+  const difficultyParam = searchParams.get('difficulty') || ''
+  const difficulty = Object.hasOwn(DIFFICULTY_LEVELS, difficultyParam) ? difficultyParam : ''
+  const typeParam = searchParams.get('problemType') || ''
+  const problemType = Object.hasOwn(TYPES, typeParam) ? typeParam : ''
+  const sourceParam = searchParams.get('source') || 'all'
+  const source = ['all', 'standalone', 'quest'].includes(sourceParam) ? sourceParam : 'all'
+  const progressParam = searchParams.get('progress') || 'all'
+  const progress = ['all', 'completed', 'unfinished'].includes(progressParam) ? progressParam : 'all'
+  const sortParam = searchParams.get('sort') || 'difficulty-asc'
+  const sort = Object.hasOwn(SORTS, sortParam) ? sortParam : 'difficulty-asc'
+  const rawPage = Number(searchParams.get('page') || 0)
+  const page = Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0
+  const [sortBy, descending] = SORTS[sort]
+  const main = (categories.data ?? []).find((item) => String(item.id) === category || item.children?.some((child) => String(child.id) === category))
+  const subcategory = main?.children?.some((child) => String(child.id) === category) ? category : ''
+  const params = { page, size: PAGE_SIZE, sortBy, descending, source, progress,
+    ...(category ? { categoryId: category } : {}), ...(difficulty ? { difficulty } : {}), ...(problemType ? { problemType } : {}) }
+  const result = useQuery({ queryKey: ['problem-catalog', userId, params], queryFn: () => problemApi.browse(params), enabled: !!userId })
+  const activeCount = [category, difficulty, problemType, source !== 'all', progress !== 'all'].filter(Boolean).length
 
-  function change(setter, value) { setter(value); setPage(0) }
+  function update(key, value) {
+    const next = new URLSearchParams(searchParams)
+    if (!value || value === 'all' || (key === 'sort' && value === 'difficulty-asc') || (key === 'page' && value === '0')) next.delete(key)
+    else next.set(key, value)
+    if (key !== 'page') next.delete('page')
+    setSearchParams(next)
+  }
+  function clearFilters() {
+    const next = new URLSearchParams(searchParams)
+    ;['categoryId', 'difficulty', 'problemType', 'source', 'progress', 'page'].forEach((key) => next.delete(key))
+    setSearchParams(next)
+  }
 
   return <div className="mx-auto max-w-6xl space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="text-sm font-medium text-plasma-300">Practice library</p>
         <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">Problems</h1>
-        <p className="mt-2 max-w-2xl text-chalk-400">Explore questions by topic and difficulty, and practice at your own pace.</p>
+        <p className="mt-2 max-w-2xl text-chalk-400">Find practice by topic, difficulty, answer type, and your progress.</p>
       </div>
       {staff && <Link to="/admin/problems/new" className="btn-primary inline-flex items-center gap-2"><Plus size={17} /> New problem</Link>}
     </header>
 
-    <section aria-label="Problem filters" className="card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="space-y-2 text-sm text-chalk-300"><span className="block">Category</span>
-        <select className="input-field w-full" value={category} onChange={(e) => change(setCategory, e.target.value)}>
-          <option value="">All categories</option>
-          {(categories.data ?? []).map((main) => <optgroup key={main.id} label={main.name}>
-            <option value={main.id}>All {main.name}</option>
-            {(main.children ?? []).map((sub) => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
-          </optgroup>)}
-        </select>
-      </label>
-      <label className="space-y-2 text-sm text-chalk-300"><span className="block">Difficulty</span>
-        <select className="input-field w-full" value={difficulty} onChange={(e) => change(setDifficulty, e.target.value)}>
-          <option value="">All levels</option>
-          {Object.entries(DIFFICULTY_LEVELS).map(([key, level]) => <option key={key} value={key}>Level {level.level} · {level.label}</option>)}
-        </select>
-      </label>
-      <label className="space-y-2 text-sm text-chalk-300"><span className="block">Sort by</span>
-        <select className="input-field w-full" value={sort} onChange={(e) => change(setSort, e.target.value)}><option value="difficulty">Difficulty</option><option value="category">Category</option></select>
-      </label>
-      <label className="space-y-2 text-sm text-chalk-300"><span className="block">Order</span>
-        <select className="input-field w-full" value={descending ? 'desc' : 'asc'} onChange={(e) => change(setDescending, e.target.value === 'desc')}><option value="asc">Ascending</option><option value="desc">Descending</option></select>
-      </label>
+    <section aria-label="Problem filters" className="card space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><SlidersHorizontal size={18} className="text-plasma-300" /> Find your practice</h2><button type="button" onClick={clearFilters} disabled={activeCount === 0} className="text-sm font-medium text-plasma-300 disabled:opacity-40">Clear filters{activeCount > 0 ? ` (${activeCount})` : ''}</button></div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Category</span><select className="input-field w-full" value={main ? String(main.id) : ''} onChange={(e) => update('categoryId', e.target.value)}><option value="">All categories</option>{(categories.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Subcategory</span><select className="input-field w-full" value={subcategory} disabled={!main || !main.children?.length} onChange={(e) => update('categoryId', e.target.value || String(main.id))}><option value="">All subcategories</option>{(main?.children ?? []).map((sub) => <option key={sub.id} value={sub.id}>{sub.name}</option>)}</select></label>
+        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Difficulty</span><select className="input-field w-full" value={difficulty} onChange={(e) => update('difficulty', e.target.value)}><option value="">All levels</option>{Object.entries(DIFFICULTY_LEVELS).map(([key, level]) => <option key={key} value={key}>Level {level.level} · {level.label}</option>)}</select></label>
+        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Answer type</span><select className="input-field w-full" value={problemType} onChange={(e) => update('problemType', e.target.value)}><option value="">All types</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Your progress</span><select className="input-field w-full" value={progress} onChange={(e) => update('progress', e.target.value)}><option value="all">All problems</option><option value="unfinished">Not completed</option><option value="completed">Completed</option></select></label>
+        <label className="space-y-2 text-sm text-chalk-300"><span className="block">Problem source</span><select className="input-field w-full" value={source} onChange={(e) => update('source', e.target.value)}><option value="all">All problems</option><option value="standalone">Standalone practice</option><option value="quest">Quest problems</option></select></label>
+      </div>
+      <p className="text-sm text-chalk-400">Completed includes problems where you revealed the solution. Not completed can include locked quest problems.</p>
     </section>
-    {categories.isError && <p role="alert" className="text-amber-300">Categories could not be loaded. Try refreshing the page.</p>}
+    {categories.isError && <p role="alert" className="text-amber-300">Categories could not be loaded. <button type="button" className="underline" onClick={() => categories.refetch()}>Try again</button></p>}
+    <div className="flex flex-wrap items-center justify-between gap-3"><p aria-live="polite" className="text-sm text-chalk-400">{result.data ? `${result.data.totalElements} ${result.data.totalElements === 1 ? 'problem' : 'problems'}` : 'Finding problems…'}</p><label className="flex items-center gap-2 text-sm text-chalk-300">Sort by<select className="input-field w-auto" value={sort} onChange={(e) => update('sort', e.target.value)}><option value="difficulty-asc">Difficulty: low to high</option><option value="difficulty-desc">Difficulty: high to low</option><option value="category-asc">Category: A to Z</option><option value="category-desc">Category: Z to A</option><option value="created-desc">Newest first</option><option value="created-asc">Oldest first</option></select></label></div>
     {result.isLoading && <p className="text-chalk-400">Loading problems…</p>}
     {result.isError && <div role="alert" className="card p-5 text-red-300">Could not load problems. <button type="button" onClick={() => result.refetch()} className="underline">Try again</button></div>}
     {result.data && <>
-      <p className="text-sm text-chalk-400">{result.data.totalElements} {result.data.totalElements === 1 ? 'problem' : 'problems'}</p>
-      {result.data.content.length === 0 ? <div className="card p-8 text-center text-chalk-400"><BookOpen className="mx-auto mb-3" /><p>No problems match these filters.</p></div> :
+      {result.data.content.length === 0 ? <div className="card p-8 text-center text-chalk-400"><BookOpen className="mx-auto mb-3" /><p>No problems match these filters.</p>{activeCount > 0 && <button type="button" className="mt-3 text-plasma-300 underline" onClick={clearFilters}>Clear filters</button>}</div> :
         <div className="grid gap-4 md:grid-cols-2">{result.data.content.map((problem) => {
           const level = DIFFICULTY_LEVELS[problem.difficultyLevel]
           const content = <><div className="flex items-center justify-between gap-3 text-sm"><span className="text-chalk-400">Problem #{problem.id}</span><span className={`badge ${level?.badge ?? 'badge-gray'}`}>Level {level?.level ?? '—'} · {level?.label ?? 'Unknown'}</span></div>
             <div className="min-h-12 text-white">{problem.locked ? <span className="flex items-center gap-2 text-chalk-400"><Lock size={16} /> Unlock this problem in its quest</span> : <MathText text={problem.questionText || 'Image question'} />}</div>
             <div className="flex flex-wrap gap-2">{(problem.categories ?? []).map((c) => <span key={c.id} className="rounded-full border border-white/10 px-2.5 py-1 text-sm text-chalk-300">{c.name}</span>)}</div>
-            {problem.solved && <span className="text-sm text-emerald-400">Solved</span>}</>
+            {problem.solved && <span className="text-sm text-emerald-400">Completed</span>}</>
           return problem.locked ? <div key={problem.id} className="card space-y-4 p-5">{content}{problem.questId && <Link className="text-sm text-plasma-300" to={`/quests/${problem.questId}`}>View quest</Link>}</div> :
-            <Link key={problem.id} to={`/problems/${problem.id}`} state={{ fromProblemCatalog: true }} className="card block space-y-4 p-5 transition hover:-translate-y-0.5 hover:border-plasma-400">{content}</Link>
+            <Link key={problem.id} to={`/problems/${problem.id}`} state={{ fromProblemCatalog: true, catalogSearch: searchParams.toString() }} className="card block space-y-4 p-5 transition hover:-translate-y-0.5 hover:border-plasma-400">{content}</Link>
         })}</div>}
-      <nav aria-label="Problem pages" className="flex items-center justify-between gap-4"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button><span className="text-sm text-chalk-400">Page {page + 1} of {Math.max(1, result.data.totalPages)}</span><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => setPage((p) => p + 1)}>Next</button></nav>
+      <nav aria-label="Problem pages" className="flex items-center justify-between gap-4"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => update('page', String(page - 1))}>Previous</button><span className="text-sm text-chalk-400">Page {page + 1} of {Math.max(1, result.data.totalPages)}</span><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => update('page', String(page + 1))}>Next</button></nav>
     </>}
   </div>
 }

@@ -36,7 +36,7 @@ export default function StreakCard() {
   }
 
   const days = buildLast30Days();
-  const activeSet = new Set(data.last30Days);
+  const activeSet = new Set(data.last30Days || []);
   const todayKey = days[days.length - 1];
 
   let message = 'Solve a problem to start your streak.';
@@ -72,7 +72,8 @@ export default function StreakCard() {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-10 gap-1.5">
+      <p className="mt-5 text-sm text-chalk-300">Last 30 days <span className="text-chalk-400">· UTC</span></p>
+      <div className="mt-2 grid grid-cols-10 gap-1.5" role="img" aria-label={`${activeSet.size} active days in the last 30 days, shown in UTC`}>
         {days.map((key) => {
           const active = activeSet.has(key);
           const isToday = key === todayKey;

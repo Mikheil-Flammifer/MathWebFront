@@ -24,11 +24,21 @@ describe('problem catalog', () => {
     expect(screen.getByText(/unlock this problem/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /new problem/i })).toHaveAttribute('href', '/admin/problems/new')
     const user = userEvent.setup()
-    await user.selectOptions(screen.getByLabelText('Category'), '2')
+    await user.selectOptions(screen.getByLabelText('Category'), '1')
+    await user.selectOptions(screen.getByLabelText('Subcategory'), '2')
     await user.selectOptions(screen.getByLabelText('Difficulty'), 'LEVEL_2_ELEMENTARY')
-    await user.selectOptions(screen.getByLabelText('Sort by'), 'category')
+    await user.selectOptions(screen.getByLabelText('Answer type'), 'NUMERIC')
+    await user.selectOptions(screen.getByLabelText('Problem source'), 'standalone')
+    await user.selectOptions(screen.getByLabelText('Your progress'), 'unfinished')
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'created-desc')
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({
-      categoryId: '2', difficulty: 'LEVEL_2_ELEMENTARY', sortBy: 'category', page: 0,
+      categoryId: '2', difficulty: 'LEVEL_2_ELEMENTARY', problemType: 'NUMERIC',
+      source: 'standalone', progress: 'unfinished', sortBy: 'created', descending: true, page: 0,
     })))
+    await user.click(screen.getByRole('button', { name: /Clear filters/ }))
+    await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({
+      source: 'all', progress: 'all', sortBy: 'created', page: 0,
+    })))
+    expect(screen.getByLabelText('Category')).toHaveValue('')
   })
 })

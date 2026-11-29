@@ -39,11 +39,11 @@ const baseProblem = {
   embedUrl: null,
 }
 
-function renderPage() {
+function renderPage(initialEntry = '/problems/1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/problems/1']}>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
           <Route path="/problems/:id" element={<ProblemPage />} />
         </Routes>
@@ -107,4 +107,11 @@ it('shows all categories on a standalone problem', async () => {
   renderPage()
   expect(await screen.findByText('Algebra · Geometry')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /back to problems/i })).toHaveAttribute('href', '/problems')
+})
+
+it('returns to the problem catalog with the chosen filters', async () => {
+  problemApi.getById.mockResolvedValue(baseProblem)
+  renderPage({ pathname: '/problems/1', state: { fromProblemCatalog: true, catalogSearch: 'categoryId=2&progress=unfinished&page=2' } })
+  expect(await screen.findByRole('link', { name: /back to problems/i }))
+    .toHaveAttribute('href', '/problems?categoryId=2&progress=unfinished&page=2')
 })

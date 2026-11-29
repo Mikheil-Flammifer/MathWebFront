@@ -184,7 +184,9 @@ function ProblemView({ id }) {
   const correctAnswer = data.correctAnswer
   const correctOptionId = data.correctOptionId ?? null
   const fromCatalog = location.state?.fromProblemCatalog === true
-  const mapLink = data.questId && !fromCatalog ? `/quests/${data.questId}` : '/problems'
+  const savedSearch = fromCatalog && typeof location.state?.catalogSearch === 'string'
+    ? new URLSearchParams(location.state.catalogSearch).toString() : ''
+  const mapLink = data.questId && !fromCatalog ? `/quests/${data.questId}` : `/problems${savedSearch ? `?${savedSearch}` : ''}`
   const backLabel = data.questId && !fromCatalog ? 'map' : 'problems'
 
   const options = [...(data.answerOptions || [])].sort(

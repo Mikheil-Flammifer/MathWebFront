@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import useAuthStore from '../../store/authStore'
+import { videoApi } from '../../api/videoApi'
+import Topbar from './Topbar'
+
+vi.mock('../../api/videoApi', () => ({ videoApi: { search: vi.fn() } }))
+vi.mock('../notification/NotificationBell', () => ({ default: () => null }))
+vi.mock('./UserMenu', () => ({ default: () => null }))
+
+function Location() {
+  const location = useLocation()
+  return <span data-testid="location">{location.pathname + location.search}</span>
+}
+
+function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/home']}><Topbar /><Location /></MemoryRouter></QueryClientProvider>)
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  useAuthStore.setState({ user: { id: 1, role: 'STUDENT' }, isAuthenticated: true })
+})
+
+describe('lesson suggestions', () => {
+  it('updates suggestions as the user types and opens the chosen lesson', async () => {
+    videoApi.search.mockImplementation(async (keyword) => ({ data: { data: { content: keyword === 'M' ? [
+      { id: 3, title: 'Math basics' }, { id: 4, title: 'Multiplication' },
+    ] : [{ id: 5, title: 'Mixed numbers', categoryName: 'Fractions', thumbnailPath: '/uploads/images/fractions.jpg' }], last: true } } }))
+    const user = userEvent.setup()
+    show()
+    const input = screen.getByLabelText('Search videos')
+    await user.type(input, 'M')
+    expect(await screen.findByText('Math basics')).toBeInTheDocument()
+    expect(videoApi.search).toHaveBeenCalledWith('M', 0, 5)
+    await user.type(input, 'i')
+    expect(screen.queryByText('Math basics')).not.toBeInTheDocument()
+    await waitFor(() => expect(videoApi.search).toHaveBeenLastCalledWith('Mi', 0, 5))
+    const lesson = await screen.findByRole('link', { name: /Mixed numbers/ })
+    expect(lesson.querySelector('img')).toHaveAttribute('src', '/uploads/images/fractions.jpg')
+    await user.click(lesson)
+    expect(screen.getByTestId('location')).toHaveTextContent('/videos/5')
+    expect(screen.queryByText('Mixed numbers')).not.toBeInTheDocument()
+  })
+
+  it('keeps full search on Enter and supports mobile suggestions', async () => {
+    videoApi.search.mockResolvedValue({ data: { data: { content: [{ id: 8, title: 'Algebra' }], last: true } } })
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.type(screen.getByLabelText('Search videos on mobile'), 'Al')
+    expect(await screen.findAllByText('Algebra')).not.toHaveLength(0)
+    await user.keyboard('{Enter}')
+    expect(screen.getByTestId('location')).toHaveTextContent('/home?q=Al')
+    expect(screen.queryByLabelText('Search videos on mobile')).not.toBeInTheDocument()
+  })
+
+  it('keeps the lesson link usable when a thumbnail is unavailable', async () => {
+    videoApi.search.mockResolvedValue({ data: { data: { content: [{ id: 9, title: 'Geometry', thumbnailPath: '/missing.jpg' }], last: true } } })
+    const user = userEvent.setup()
+    show()
+    await user.type(screen.getByLabelText('Search videos'), 'G')
+    const lesson = await screen.findByRole('link', { name: /Geometry/ })
+    const image = lesson.querySelector('img')
+    expect(image).toBeInTheDocument()
+    fireEvent.error(image)
+    expect(lesson.querySelector('img')).not.toBeInTheDocument()
+    expect(lesson).toHaveAttribute('href', '/videos/9')
+  })
+})

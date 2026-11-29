@@ -16,9 +16,9 @@ function topicColor(topic) {
 }
 
 function ProgressBar({ percent, color }) {
-  const safe = Math.max(0, Math.min(100, percent));
+  const safe = Math.max(0, Math.min(100, Number(percent) || 0));
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={safe} aria-label="Topic progress" className="h-2 w-full overflow-hidden rounded-full bg-white/10">
       <div
         className="h-full rounded-full"
         style={{ width: safe + '%', backgroundColor: color }}
@@ -57,7 +57,8 @@ export default function TopicProgressCard({ topic }) {
   const [open, setOpen] = useState(false);
   const color = topicColor(topic);
   const Icon = ICONS[topic.icon] || BookOpen;
-  const hasSubtopics = topic.subtopics && topic.subtopics.length > 0;
+  const subtopics = (topic.subtopics || []).filter((sub) => sub.totalProblems > 0);
+  const hasSubtopics = subtopics.length > 0;
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -70,9 +71,9 @@ export default function TopicProgressCard({ topic }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="truncate text-lg font-semibold text-white">
+            <h3 className="truncate text-lg font-semibold text-white">
               {topic.name}
-            </h2>
+            </h3>
             <LevelBadge level={topic.level} />
           </div>
           <div className="mt-1 text-sm text-chalk-500">
@@ -97,10 +98,11 @@ export default function TopicProgressCard({ topic }) {
           <button
             type="button"
             onClick={() => setOpen(!open)}
+            aria-expanded={open}
             className="mt-4 flex w-full items-center justify-between text-sm text-chalk-500 hover:text-white"
           >
             <span>
-              {open ? 'Hide subtopics' : 'Show subtopics (' + topic.subtopics.length + ')'}
+              {open ? 'Hide subtopics' : 'Show subtopics (' + subtopics.length + ')'}
             </span>
             <ChevronDown
               size={18}
@@ -110,7 +112,7 @@ export default function TopicProgressCard({ topic }) {
 
           {open && (
             <div className="mt-3 space-y-2">
-              {topic.subtopics.map((sub) => (
+              {subtopics.map((sub) => (
                 <SubtopicRow key={sub.categoryId} sub={sub} parentColor={color} />
               ))}
             </div>
