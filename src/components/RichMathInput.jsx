@@ -148,6 +148,20 @@ function FormulaDialog({ initialLatex, initialDisplay, editing, onConfirm, onCan
     const el = fieldRef.current;
     if (!el) return undefined;
     el.value = initialLatex;
+    const menuItems = el.menuItems.filter((item) => item.label !== 'Insert system of equations');
+    const matrixIndex = menuItems.findIndex((item) => item.id === 'insert-matrix');
+    const systemMenu = {
+      label: 'Insert system of equations',
+      submenu: [2, 3, 4].map((rows) => ({
+        label: `${rows} equations`,
+        onMenuSelect: () => {
+          el.focus();
+          el.insert(`\\begin{cases}${Array(rows).fill('\\placeholder{}').join('\\\\')}\\end{cases}`);
+        },
+      })),
+    };
+    menuItems.splice(matrixIndex < 0 ? menuItems.length : matrixIndex + 1, 0, systemMenu);
+    el.menuItems = menuItems;
     document.documentElement.style.setProperty('--keyboard-zindex', '3000');
     const timer = setTimeout(() => {
       el.focus();

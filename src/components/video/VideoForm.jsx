@@ -31,6 +31,21 @@ function formatMegabytes(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
+function formatChapterTime(seconds) {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const sec = String(seconds % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
+}
+
+function parseChapterTime(value) {
+  if (!/^\d+:\d{2}(?::\d{2})?$/.test(value.trim())) return null
+  const parts = value.trim().split(':').map(Number)
+  if (parts.slice(1).some((part) => part > 59)) return null
+  const seconds = parts.reduce((total, part) => total * 60 + part, 0)
+  return Number.isSafeInteger(seconds) ? seconds : null
+}
+
 export default function VideoForm({
   initial,
   quests = [],
@@ -54,6 +69,7 @@ export default function VideoForm({
   const [videoFile, setVideoFile] = useState(null)
   const [thumbnailFile, setThumbnailFile] = useState(null)
   const [errors, setErrors] = useState({})
+  const [chapters, setChapters] = useState(() => (initial?.chapters ?? []).map((c) => ({ title: c.title, time: formatChapterTime(c.startSeconds) })))
 
   const { data: categoryTree = [], isLoading: categoriesLoading, isError: categoriesError, refetch: retryCategories } = useQuery({
     queryKey: ['categories'],
@@ -111,6 +127,14 @@ export default function VideoForm({
         next.videoFile = 'This file is not a video'
       }
     }
+    const times = chapters.map((chapter) => parseChapterTime(chapter.time))
+    if (chapters.some((chapter) => !chapter.title.trim() || chapter.title.trim().length > 255) || times.some((time) => time === null)) {
+      next.chapters = 'Give each section a title and a start time in M:SS or H:MM:SS format.'
+    } else if (new Set(times).size !== times.length) {
+      next.chapters = 'Each section must have a different start time.'
+    } else if (initial?.durationSeconds != null && times.some((time) => time >= initial.durationSeconds)) {
+      next.chapters = 'Section start times must be before the end of the video.'
+    }
     return next
   }
 
@@ -131,6 +155,7 @@ export default function VideoForm({
       questId: questId ? Number(questId) : null,
       categoryId: mainId ? Number(mainId) : null,
       subcategoryIds: subIds.map(Number),
+      chapters: chapters.map((chapter) => ({ title: chapter.title.trim(), startSeconds: parseChapterTime(chapter.time) })).sort((a, b) => a.startSeconds - b.startSeconds),
     }
     if (isEdit) {
       payload.status = status
@@ -300,6 +325,26 @@ export default function VideoForm({
           )}
           {fieldError('thumbnail')}
         </div>
+      </section>
+
+      <section className={cardClass}>
+        <div>
+          <h2 className="text-xl font-semibold text-white">Video sections (optional)</h2>
+          <p className={helpClass}>Add a topic and its start time. Students can use these to jump through the video.</p>
+        </div>
+        {chapters.map((chapter, index) => (
+          <div key={index} className="flex flex-wrap items-end gap-3">
+            <label className="min-w-0 flex-1 text-sm text-white/80">Topic
+              <input aria-label={`Section ${index + 1} topic`} className={inputClass} maxLength={255} value={chapter.title} placeholder="For example: Solving an equation" onChange={(e) => setChapters((items) => items.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} />
+            </label>
+            <label className="w-28 text-sm text-white/80">Start time
+              <input aria-label={`Section ${index + 1} start time`} className={inputClass} value={chapter.time} placeholder="0:00" onChange={(e) => setChapters((items) => items.map((item, i) => i === index ? { ...item, time: e.target.value } : item))} />
+            </label>
+            <button type="button" className={ghostBtn} aria-label={`Remove section ${index + 1}`} onClick={() => setChapters((items) => items.filter((_, i) => i !== index))}>Remove</button>
+          </div>
+        ))}
+        {fieldError('chapters')}
+        <button type="button" className={ghostBtn} disabled={chapters.length >= 100} onClick={() => setChapters((items) => [...items, { title: '', time: '' }])}>Add section</button>
       </section>
 
       {showProgress && (

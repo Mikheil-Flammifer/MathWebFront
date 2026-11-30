@@ -4,6 +4,7 @@ import useAuthStore from '../../store/authStore'
 import { ROLES } from '../../utils/constants'
 import useVideo from '../../hooks/useVideoPlayer'
 import PaywallGate from '../../components/video/PaywallGate'
+import ChapterVideoPlayer from '../../components/video/ChapterVideoPlayer'
 import CommentSection from '../../components/video/CommentSection'
 import EmptyState from '../../components/common/EmptyState'
 import { getAssetUrl, getDifficultyInfo, getFullName, formatDate } from '../../utils/helpers'
@@ -29,6 +30,7 @@ export default function VideoPlayerPage() {
 
   // The server decides access: no streamUrl means locked.
   const locked = !video.streamUrl
+  const chapters = [...(video.chapters ?? [])].sort((a, b) => a.startSeconds - b.startSeconds)
   const diff = getDifficultyInfo(video.difficultyLevel)
   // The backend allows an admin, or the teacher who uploaded the video.
   const canEdit =
@@ -38,18 +40,17 @@ export default function VideoPlayerPage() {
 
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       {locked ? (
         <PaywallGate videoTitle={video.title} />
       ) : (
-        <div className="aspect-video rounded-xl overflow-hidden bg-black">
-          <video
-            src={getAssetUrl(video.streamUrl)}
-            crossOrigin="use-credentials"
-            controls
-            className="w-full h-full"
-          />
-        </div>
+        chapters.length ? (
+          <ChapterVideoPlayer key={video.id} video={video} chapters={chapters} />
+        ) : (
+          <div className="aspect-video overflow-hidden rounded-xl bg-black">
+            <video src={getAssetUrl(video.streamUrl)} crossOrigin="use-credentials" controls className="h-full w-full" />
+          </div>
+        )
       )}
 
       <div className="mt-5 mb-6">
