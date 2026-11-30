@@ -62,15 +62,23 @@ describe('axios instance', () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(true)
   })
 
-  it('logs the user out when the refresh fails', async () => {
+  it('logs the user out when the refresh token is rejected', async () => {
     loggedIn()
-    refreshSpy.mockRejectedValue(new Error('refresh expired'))
+    refreshSpy.mockRejectedValue(Object.assign(new Error('refresh expired'), { response: { status: 400 } }))
     useFakeServer(() => ({ status: 401, data: {} }))
 
     await expect(api.get('/api/problems/1')).rejects.toThrow('refresh expired')
 
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
     expect(useAuthStore.getState().user).toBeNull()
+  })
+
+  it.each([undefined, 502, 503, 429])('keeps the user signed in when refresh is temporarily unavailable (%s)', async (status) => {
+    loggedIn()
+    refreshSpy.mockRejectedValue(Object.assign(new Error('temporarily unavailable'), status ? { response: { status } } : {}))
+    useFakeServer(() => ({ status: 401, data: {} }))
+    await expect(api.get('/api/problems/1')).rejects.toThrow('temporarily unavailable')
+    expect(useAuthStore.getState().isAuthenticated).toBe(true)
   })
 
   it('does not loop forever when the retry also returns 401', async () => {

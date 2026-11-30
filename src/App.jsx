@@ -4,6 +4,7 @@ import useAuthStore from './store/authStore'
 import AdminRoute from './components/layout/AdminRoute'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import PageLoader from './components/common/PageLoader'
+import BackendWakeUp from './components/common/BackendWakeUp'
 
 // Auth pages
 import LoginPage from './pages/auth/LoginPage'
@@ -86,6 +87,7 @@ export default function App() {
   return (
     // resetKey: navigating to another URL clears a caught error
     <ErrorBoundary resetKey={location.pathname}>
+      <BackendWakeUp />
         <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Public pages with header and footer, open to everyone */}

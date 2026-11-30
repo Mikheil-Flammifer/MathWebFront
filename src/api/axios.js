@@ -50,7 +50,9 @@ api.interceptors.response.use(
       await refreshSession() // the server sets new cookies
       return api(original)
     } catch (refreshError) {
-      logout() // ProtectedRoute reacts to the store and redirects to /login
+      // Only authentication failures prove the session is invalid. A sleeping or
+      // unavailable server must not sign the user out on a transient failure.
+      if ([400, 401, 403].includes(refreshError.response?.status)) logout()
       return Promise.reject(refreshError)
     }
   }
