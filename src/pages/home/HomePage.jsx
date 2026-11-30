@@ -9,6 +9,7 @@ import CategorySelection, { categorySelection } from '../../components/category/
 import useCategories from '../../hooks/useCategories'
 import SortDropdown from '../../components/category/SortDropdown'
 import StreakChip from '../../components/progress/StreakChip'
+import FilterPanel from '../../components/common/FilterPanel'
 
 function CardSkeleton() {
   return (
@@ -36,6 +37,7 @@ export default function HomePage() {
   const free = params.get('free') || ''
   const source = params.get('source') || 'all'
   const sort = params.get('sort') || 'newest'
+  const activeCount = [categoryIds.length > 0, !!level, !!free, source !== 'all'].filter(Boolean).length
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(params)
@@ -61,8 +63,7 @@ export default function HomePage() {
 
       {!query && <StreakChip />}
 
-      <section aria-label="Video filters" className="card space-y-4 p-4 mb-6">
-        <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Filter videos</h2><button type="button" className="text-sm text-plasma-300" onClick={() => { const next = new URLSearchParams(params); ['categoryId', 'categoryIds', 'level', 'free', 'source'].forEach((key) => next.delete(key)); setParams(next) }}>Clear filters</button></div>
+      <FilterPanel label="Video" activeCount={activeCount} onClear={() => { const next = new URLSearchParams(params); ['categoryId', 'categoryIds', 'level', 'free', 'source'].forEach((key) => next.delete(key)); setParams(next) }}>
         <CategorySelection categories={categories.data ?? []} ids={categoryIds} onChange={(ids) => { const next = new URLSearchParams(params); next.delete('categoryId'); next.delete('categoryIds'); ids.forEach((id) => next.append('categoryIds', id)); setParams(next) }} />
         {categories.isError && <p role="alert">Could not load categories. <button type="button" onClick={() => categories.refetch()}>Try again</button></p>}
         {invalidCategories && <p role="alert">These selections do not share one main category. Choose a category again.</p>}
@@ -72,7 +73,7 @@ export default function HomePage() {
           <label className="text-sm text-chalk-300">Video source<select className="input-field w-full mt-2" value={source} onChange={(e) => updateParam('source', e.target.value)}><option value="all">All videos</option><option value="standalone">Standalone videos</option><option value="quest">Quest videos</option></select></label>
           <label className="text-sm text-chalk-300">Sort by<div className="mt-2"><SortDropdown value={sort} onChange={(v) => updateParam('sort', v)} /></div></label>
         </div>
-      </section>
+      </FilterPanel>
 
       {invalidCategories ? null : isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-6">

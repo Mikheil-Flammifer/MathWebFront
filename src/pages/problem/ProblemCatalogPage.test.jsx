@@ -27,6 +27,7 @@ describe('problem catalog', () => {
     expect(screen.getByText(/unlock this problem/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /new problem/i })).toHaveAttribute('href', '/admin/problems/new')
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /filter problem/i }))
     await user.selectOptions(screen.getByLabelText('Main category'), '1')
     await user.click(screen.getByLabelText('Equations'))
     await user.click(screen.getByLabelText('Functions'))
@@ -40,6 +41,11 @@ describe('problem catalog', () => {
       categoryIds: ['1', '2', '3', '4'], difficulty: 'LEVEL_2_ELEMENTARY', problemType: 'NUMERIC',
       source: 'standalone', progress: 'unfinished', sortBy: 'created', descending: true, page: 0,
     })))
+    await user.click(screen.getByRole('button', { name: /filter problem/i }))
+    expect(screen.getByRole('button', { name: /filter problem/i })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('5 active')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /filter problem/i }))
+    expect(screen.getByLabelText('Answer type')).toHaveValue('NUMERIC')
     await user.click(screen.getByRole('button', { name: /Clear filters/ }))
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({
       source: 'all', progress: 'all', sortBy: 'created', page: 0,
@@ -52,6 +58,7 @@ describe('problem catalog', () => {
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/problems?categoryId=2&page=1']}><ProblemCatalogPage /></MemoryRouter></QueryClientProvider>)
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ['2'], page: 1 })))
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /filter problem/i }))
     expect(screen.getByLabelText('Equations')).toBeChecked()
     await user.selectOptions(screen.getByLabelText('Main category'), '5')
     await waitFor(() => expect(problemApi.browse).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ['5'] })))

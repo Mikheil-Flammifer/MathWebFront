@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Lock, Plus, BookOpen, SlidersHorizontal } from 'lucide-react'
+import { Lock, Plus, BookOpen } from 'lucide-react'
 import MathText from '../../components/MathText'
+import FilterPanel from '../../components/common/FilterPanel'
 import useCategories from '../../hooks/useCategories'
 import CategorySelection, { categorySelection } from '../../components/category/CategorySelection'
 import { problemApi } from '../../api/problemApi'
@@ -73,8 +74,7 @@ export default function ProblemCatalogPage() {
       {staff && <Link to="/admin/problems/new" className="btn-primary inline-flex items-center gap-2"><Plus size={17} /> New problem</Link>}
     </header>
 
-    <section aria-label="Problem filters" className="card space-y-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><SlidersHorizontal size={18} className="text-plasma-300" /> Find your practice</h2><button type="button" onClick={clearFilters} disabled={activeCount === 0} className="text-sm font-medium text-plasma-300 disabled:opacity-40">Clear filters{activeCount > 0 ? ` (${activeCount})` : ''}</button></div>
+    <FilterPanel label="Problem" activeCount={activeCount} onClear={clearFilters}>
       <CategorySelection categories={categories.data ?? []} ids={selectedCategories} onChange={setCategories} />
       {invalidCategories && <p role="alert" className="text-amber-300">These category selections do not share one main category. Choose a category again.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,7 +84,7 @@ export default function ProblemCatalogPage() {
         <label className="space-y-2 text-sm text-chalk-300"><span className="block">Problem source</span><select className="input-field w-full" value={source} onChange={(e) => update('source', e.target.value)}><option value="all">All problems</option><option value="standalone">Standalone practice</option><option value="quest">Quest problems</option></select></label>
       </div>
       <p className="text-sm text-chalk-400">Completed includes problems where you revealed the solution. Not completed can include locked quest problems.</p>
-    </section>
+    </FilterPanel>
     {categories.isError && <p role="alert" className="text-amber-300">Categories could not be loaded. <button type="button" className="underline" onClick={() => categories.refetch()}>Try again</button></p>}
     <div className="flex flex-wrap items-center justify-between gap-3"><p aria-live="polite" className="text-sm text-chalk-400">{result.data ? `${result.data.totalElements} ${result.data.totalElements === 1 ? 'problem' : 'problems'}` : 'Finding problems…'}</p><label className="flex items-center gap-2 text-sm text-chalk-300">Sort by<select className="input-field w-auto" value={sort} onChange={(e) => update('sort', e.target.value)}><option value="difficulty-asc">Difficulty: low to high</option><option value="difficulty-desc">Difficulty: high to low</option><option value="category-asc">Category: A to Z</option><option value="category-desc">Category: Z to A</option><option value="created-desc">Newest first</option><option value="created-asc">Oldest first</option></select></label></div>
     {result.isLoading && <p className="text-chalk-400">Loading problems…</p>}
