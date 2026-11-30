@@ -35,15 +35,15 @@ function LevelBadge({ level }) {
 function SubtopicRow({ sub, parentColor }) {
   const color = sub.color || parentColor;
   return (
-    <div className="rounded-xl bg-white/5 px-3 py-3">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium text-white">
+    <div className="min-w-0 rounded-xl bg-white/5 px-3 py-3">
+      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+        <span className="min-w-0 break-words text-sm font-medium text-white">
           {sub.name}
         </span>
         <LevelBadge level={sub.level} />
       </div>
       <ProgressBar percent={sub.percent} color={color} />
-      <div className="mt-2 flex justify-between text-xs text-chalk-500">
+      <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-chalk-500">
         <span>
           {sub.solved} / {sub.totalProblems} solved
         </span>
@@ -61,8 +61,8 @@ export default function TopicProgressCard({ topic }) {
   const hasSubtopics = subtopics.length > 0;
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-      <div className="flex items-center gap-4">
+    <div className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+      <div className="flex items-start gap-3 sm:items-center sm:gap-4">
         <div
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
           style={{ backgroundColor: color + '26', color: color }}
@@ -70,8 +70,8 @@ export default function TopicProgressCard({ topic }) {
           <Icon size={24} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="truncate text-lg font-semibold text-white">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h3 className="min-w-0 break-words text-base font-semibold text-white sm:text-lg">
               {topic.name}
             </h3>
             <LevelBadge level={topic.level} />
@@ -99,7 +99,7 @@ export default function TopicProgressCard({ topic }) {
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
-            className="mt-4 flex w-full items-center justify-between text-sm text-chalk-500 hover:text-white"
+            className="mt-3 flex min-h-11 w-full items-center justify-between text-sm text-chalk-500 hover:text-white"
           >
             <span>
               {open ? 'Hide subtopics' : 'Show subtopics (' + subtopics.length + ')'}

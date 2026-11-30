@@ -49,15 +49,15 @@ export default function StreakCard() {
   const flameColor = data.currentStreak > 0 ? 'text-amber-400' : 'text-chalk-500';
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+    <div className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
       <div className="flex items-center gap-4">
-        <div className={'flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 ' + flameColor}>
+        <div className={'flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14 rounded-2xl bg-white/5 ' + flameColor}>
           <Flame size={30} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-3xl font-bold leading-none text-white">
+          <div className="flex flex-wrap items-baseline gap-x-2 text-3xl font-bold leading-none text-white">
             {data.currentStreak}
-            <span className="ml-2 text-base font-medium text-chalk-500">
+            <span className="text-base font-medium text-chalk-500">
               {data.currentStreak === 1 ? 'day streak' : 'day streak'}
             </span>
           </div>
@@ -73,7 +73,7 @@ export default function StreakCard() {
       </div>
 
       <p className="mt-5 text-sm text-chalk-300">Last 30 days <span className="text-chalk-400">· UTC</span></p>
-      <div className="mt-2 grid grid-cols-10 gap-1.5" role="img" aria-label={`${activeSet.size} active days in the last 30 days, shown in UTC`}>
+      <div className="mt-2 grid grid-cols-10 gap-1 sm:gap-1.5" role="img" aria-label={`${activeSet.size} active days in the last 30 days, shown in UTC`}>
         {days.map((key) => {
           const active = activeSet.has(key);
           const isToday = key === todayKey;
@@ -91,7 +91,7 @@ export default function StreakCard() {
         })}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:gap-3">
         <div className="rounded-xl bg-white/5 px-3 py-2">
           <div className="text-chalk-500">Longest streak</div>
           <div className="font-semibold text-white">{data.longestStreak} days</div>

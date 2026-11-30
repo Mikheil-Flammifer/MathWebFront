@@ -47,7 +47,7 @@ export default function EditProfileForm() {
 
   return (
     <form onSubmit={submit} className="space-y-5 max-w-md">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField id="firstName" label="First name" value={form.firstName} onChange={set('firstName')} error={errors.firstName} />
         <FormField id="lastName" label="Last name" value={form.lastName} onChange={set('lastName')} error={errors.lastName} />
       </div>
