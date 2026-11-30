@@ -14,10 +14,13 @@ const FILTERS = [
 ]
 
 function OverviewCard({ icon: Icon, label, value, detail, color }) {
-  return <div className="rounded-2xl border border-white/10 min-w-0 bg-white/[0.04] p-3 sm:p-5">
-    <div className="flex items-start justify-between gap-2"><p className="min-w-0 text-sm text-chalk-300">{label}</p><Icon size={18} className={`${color} shrink-0`} aria-hidden="true" /></div>
-    <p className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{value}</p>
-    <p className="mt-1 text-sm text-chalk-400">{detail}</p>
+  return <div className="flex min-w-0 items-center gap-3 px-4 py-3 sm:block sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.04] sm:p-5">
+    <div className="flex min-w-0 flex-1 items-start gap-3 sm:justify-between">
+      <Icon size={18} className={`${color} mt-0.5 shrink-0 sm:order-2`} aria-hidden="true" />
+      <div className="min-w-0 sm:contents"><p className="text-sm text-chalk-300">{label}</p><p className="mt-0.5 break-words text-xs text-chalk-400 sm:hidden">{detail}</p></div>
+    </div>
+    <div className="shrink-0 text-right text-xl font-semibold text-white sm:mt-3 sm:text-left sm:text-3xl">{value}</div>
+    <p className="mt-1 hidden text-sm text-chalk-400 sm:block">{detail}</p>
   </div>
 }
 
@@ -51,18 +54,15 @@ export default function ProgressPage() {
     <section aria-labelledby="overview-heading" className="space-y-3">
       <div><h2 id="overview-heading" className="text-xl font-semibold">Your overview</h2><p className="mt-1 text-sm text-chalk-400">Topic statistics are based on published, categorized problems.</p></div>
       {isError && <div role="alert" className="rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-chalk-300">Could not load topic progress. <button type="button" className="ml-1 text-plasma-300 underline" onClick={() => refetch()} disabled={isFetching}>Try again</button></div>}
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-5">
-        {isLoading ? <>{[0, 1, 2, 3].map((n) => <div key={n} aria-label="Loading topic statistics" className="h-28 animate-pulse rounded-2xl bg-white/5" />)}</> :
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] divide-y divide-white/10 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:divide-y-0 lg:grid-cols-5">
+        {isLoading ? <>{[0, 1, 2, 3].map((n) => <div key={n} aria-label="Loading topic statistics" className="h-20 animate-pulse bg-white/5 sm:h-28 sm:rounded-2xl" />)}</> :
           !isError && <>
             <OverviewCard icon={CheckCircle2} label="Problems solved" value={totals.solved} detail={`out of ${totals.total} in topics`} color="text-emerald-400" />
             <OverviewCard icon={Target} label="Topic progress" value={`${percent}%`} detail="of available topic problems" color="text-sky-400" />
             <OverviewCard icon={Sparkles} label="Clean solves" value={totals.firstTry} detail="first try, without hints" color="text-plasma-300" />
             <OverviewCard icon={Trophy} label="Topics mastered" value={`${totals.mastered} / ${topics.length}`} detail="main topics" color="text-amber-400" />
           </>}
-        <div className="rounded-2xl border border-white/10 min-w-0 bg-white/[0.04] p-3 sm:p-5"><div className="flex items-center justify-between gap-3"><p className="text-sm text-chalk-300">XP earned</p><Sparkles size={18} className="text-sky-400" aria-hidden="true" /></div>
-          {stats.isLoading ? <div aria-label="Loading XP" className="mt-3 h-8 w-14 animate-pulse rounded bg-white/10" /> : stats.isError ? <p className="mt-3 text-sm text-chalk-300">Unavailable <button type="button" onClick={() => stats.refetch()} className="text-plasma-300 underline">Retry XP</button></p> : <p className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{stats.data?.totalXpEarned ?? 0}</p>}
-          <p className="mt-1 text-sm text-chalk-400">earned from practice</p>
-        </div>
+        <OverviewCard icon={Sparkles} label="XP earned" detail="earned from practice" color="text-sky-400" value={stats.isLoading ? <span aria-label="Loading XP" className="inline-block h-7 w-14 animate-pulse rounded bg-white/10" /> : stats.isError ? <span className="text-sm font-normal text-chalk-300">Unavailable <button type="button" onClick={() => stats.refetch()} className="text-plasma-300 underline">Retry XP</button></span> : (stats.data?.totalXpEarned ?? 0)} />
       </div>
     </section>
 
