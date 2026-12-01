@@ -1,5 +1,5 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
-export const APP_NAME = 'Mathable'
+export const APP_NAME = 'Maθable'
 export const ADMIN_DASHBOARD_URL = import.meta.env.VITE_ADMIN_URL || ''
 
 // Zustand persist key (holds user + tokens)

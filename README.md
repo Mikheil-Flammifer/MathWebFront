@@ -1,6 +1,6 @@
-# Mathable frontend
+# Maθable frontend
 
-React and Vite frontend for Mathable. The API is a separate Spring application.
+React and Vite frontend for Maθable. The API is a separate Spring application.
 
 Install dependencies with `npm ci`, then run `npm run dev`. The development
 server proxies `/api` to `http://localhost:8080` by default; set
