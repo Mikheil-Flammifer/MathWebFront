@@ -74,9 +74,9 @@ export default function UserMenu() {
           </div>
 
           <Link to="/profile" onClick={() => setOpen(false)} className={itemClass}><User size={16} /> Profile</Link>
-          <Link to="/subscribe" onClick={() => setOpen(false)} className={itemClass}>
+          {user?.role !== ROLES.ADMIN && <Link to="/subscribe" onClick={() => setOpen(false)} className={itemClass}>
             <Crown size={16} /> {user?.hasActiveSubscription ? 'My access' : 'Get access'}
-          </Link>
+          </Link>}
               {user?.role === ROLES.ADMIN && ADMIN_DASHBOARD_URL && (
                 <a
                   href={ADMIN_DASHBOARD_URL}

@@ -61,7 +61,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }) {
         {/* Navigation */}
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto no-scrollbar">
           <p className="mono-label px-3 pt-3 pb-2">MENU</p>
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.filter(({ to }) => !isAdmin || to !== '/subscribe').map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -121,7 +121,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }) {
         </nav>
 
         {/* Premium CTA */}
-        {!user?.hasActiveSubscription && (
+        {!isAdmin && !user?.hasActiveSubscription && (
           <div className="p-3 border-t border-space-500">
             <div className="card-plasma">
                 <div className="flex items-center gap-2 text-plasma-300 mb-1.5">

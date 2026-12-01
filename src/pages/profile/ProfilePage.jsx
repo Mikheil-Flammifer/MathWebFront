@@ -6,6 +6,7 @@ import AvatarUpload from '../../components/profile/AvatarUpload'
 import EditProfileForm from '../../components/profile/EditProfileForm'
 import ChangePasswordForm from '../../components/profile/ChangePasswordForm'
 import { getFullName, formatDate } from '../../utils/helpers'
+import { ROLES } from '../../utils/constants'
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -18,7 +19,8 @@ export default function ProfilePage() {
   const [tab, setTab] = useState('overview')
   const fullName = getFullName(user) || 'Your profile'
   const joined = user?.createdAt ? formatDate(user.createdAt) : ''
-  const access = user?.hasActiveSubscription === true ? 'Active pass' : user?.hasActiveSubscription === false ? 'No active pass' : 'Status unavailable'
+  const isAdmin = user?.role === ROLES.ADMIN
+  const access = isAdmin ? 'Administrator access' : user?.hasActiveSubscription === true ? 'Active pass' : user?.hasActiveSubscription === false ? 'No active pass' : 'Status unavailable'
   const emailStatus = user?.emailVerified === true ? 'Verified' : user?.emailVerified === false ? 'Not verified' : 'Status unavailable'
 
   return <div className="mx-auto max-w-6xl min-w-0 space-y-5 sm:space-y-6">
@@ -39,7 +41,7 @@ export default function ProfilePage() {
     </nav>
     {tab === 'overview' && <section className="max-w-xl rounded-2xl border border-white/10 bg-white/[0.04] p-4 animate-fade-in sm:p-5"><div className="flex items-center gap-2"><ShieldCheck size={18} className="text-plasma-300" /><h2 className="text-lg font-semibold">Account details</h2></div>
       <dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between gap-3"><dt className="text-chalk-400">Email</dt><dd className="text-right text-chalk-100">{emailStatus}</dd></div><div className="flex justify-between gap-3"><dt className="text-chalk-400">Access</dt><dd className="text-right text-chalk-100">{access}</dd></div></dl>
-      <Link to="/subscribe" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-plasma-300 hover:text-plasma-200"><Crown size={16} /> View access</Link>
+      {!isAdmin && <Link to="/subscribe" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-plasma-300 hover:text-plasma-200"><Crown size={16} /> View access</Link>}
     </section>}
     {tab === 'edit' && <section className="card animate-fade-in"><h2 className="section-title">Edit profile</h2><p className="mb-5 mt-2 text-sm text-chalk-400">Update the name shown on your account.</p><EditProfileForm /></section>}
     {tab === 'security' && <section className="card animate-fade-in"><h2 className="section-title">Change password</h2><p className="mb-5 mt-2 text-sm text-chalk-400">Choose a strong password to protect your account.</p><ChangePasswordForm /></section>}

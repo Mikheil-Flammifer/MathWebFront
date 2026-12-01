@@ -7,6 +7,7 @@ import { createPaddleCheckout } from '../../api/paddleApi'
 import { fetchMySubscription } from '../../api/subscriptionApi'
 import { getPaddle, onPaddleEvent } from '../../utils/paddle'
 import useAuthStore from '../../store/authStore'
+import { ROLES } from '../../utils/constants'
 
 const POLL_INTERVAL_MS = 2000
 const MAX_POLL_ATTEMPTS = 15
@@ -48,6 +49,7 @@ export default function SubscriptionPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const user = useAuthStore((s) => s.user)
   const updateUser = useAuthStore((s) => s.updateUser)
+  const isAdmin = isAuthenticated && user?.role === ROLES.ADMIN
 
   const [phase, setPhase] = useState('idle')
   const [openingCode, setOpeningCode] = useState(null)
@@ -65,20 +67,21 @@ export default function SubscriptionPage() {
     queryKey: ['plans'],
     queryFn: fetchPlans,
     staleTime: 5 * 60 * 1000,
+    enabled: !isAdmin,
   })
 
   const { data: mySubscription } = useQuery({
     queryKey: ['mySubscription', user?.id],
     queryFn: fetchMySubscription,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isAdmin,
     staleTime: 0,
   })
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isAdmin) {
       getPaddle().catch(() => {})
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, isAdmin])
 
   useEffect(() => {
     const unsubscribe = onPaddleEvent((event) => {
@@ -184,6 +187,10 @@ export default function SubscriptionPage() {
     } finally {
       setOpeningCode(null)
     }
+  }
+
+  if (isAdmin) {
+    return <div className="text-center"><h1 className="page-title mb-2">Administrator access</h1><p className="text-chalk-400">Your administrator account has full access. No pass is needed.</p><Link to="/home" className="btn-primary mt-6 inline-flex">Go to home</Link></div>
   }
 
   const busy = phase !== 'idle'

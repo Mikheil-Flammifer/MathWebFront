@@ -44,6 +44,14 @@ describe('profile', () => {
     expect(progressApi.getStreak).not.toHaveBeenCalled()
   })
 
+  it('shows administrator access without asking for a pass', () => {
+    useAuthStore.setState({ user: { ...student, role: 'ADMIN' }, isAuthenticated: true })
+    show()
+    expect(screen.getByText('Administrator access')).toBeInTheDocument()
+    expect(screen.queryByText('No active pass')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View access' })).not.toBeInTheDocument()
+  })
+
   it('preserves name and password editing', async () => {
     userApi.updateMe.mockResolvedValue({ data: { data: { firstName: 'Augusta', lastName: 'Lovelace' } } })
     userApi.changePassword.mockResolvedValue({})
