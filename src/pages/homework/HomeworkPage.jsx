@@ -7,6 +7,7 @@ import { homeworkApi } from '../../api/homeworkApi'
 import { parseApiError } from '../../utils/parseApiError'
 import { dateTime } from './homeworkUtils'
 import StudentInviteSearch from './StudentInviteSearch'
+import HomeworkBank from './HomeworkBank'
 
 function Pagination({ page, data, setPage }) {
   if (!data || (data.totalPages <= 1 && page === 0)) return null
@@ -51,8 +52,10 @@ export default function HomeworkPage() {
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="mono-label mb-2">LEARN TOGETHER</p><h1 className="text-3xl font-semibold">Homework</h1>
         <p className="text-chalk-400 mt-2">{staff ? 'Assign practice and follow your students’ progress.' : 'Find assignments and feedback from your teachers.'}</p></div>
-      {staff && <Link className="btn-primary" to="/homework/new">Assign homework</Link>}
+      {staff && <Link className="btn-primary" to="/homework/new">Create homework</Link>}
     </header>
+
+    {staff && <HomeworkBank userId={user?.id} />}
 
     <section className="space-y-4" aria-labelledby="assignments-heading">
       <h2 id="assignments-heading" className="text-xl font-semibold">Assignments</h2>

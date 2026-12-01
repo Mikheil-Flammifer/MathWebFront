@@ -4,31 +4,24 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { homeworkApi } from '../../api/homeworkApi'
-import { questApi } from '../../api/questApi'
-import { problemApi } from '../../api/problemApi'
-import useAuthStore from '../../store/authStore'
+import api from '../../api/axios'
 import HomeworkCreatePage from './HomeworkCreatePage'
 
-vi.mock('../../api/homeworkApi', () => ({ homeworkApi: { connections: vi.fn(), create: vi.fn() } }))
-vi.mock('../../api/questApi', () => ({ questApi: { getAdminList: vi.fn() } }))
-vi.mock('../../api/problemApi', () => ({ problemApi: { getByQuest: vi.fn() } }))
+vi.mock('../../api/homeworkApi', () => ({ homeworkApi: { saveTemplate: vi.fn() } }))
+vi.mock('../../api/axios', () => ({ default: { get: vi.fn() } }))
 
-it('assigns selected quest problems to an accepted student', async () => {
+it('saves newly written questions to the homework bank without assigning a student', async () => {
   const user = userEvent.setup()
-  useAuthStore.setState({ user: { id: 1, role: 'TEACHER' }, isAuthenticated: true })
-  homeworkApi.connections.mockResolvedValue({ content: [{ id: 3, studentId: 2, studentName: 'Student', accepted: true }], last: true })
-  questApi.getAdminList.mockResolvedValue([{ id: 9, title: 'Algebra', published: true }])
-  problemApi.getByQuest.mockResolvedValue({ data: { data: [{ id: 7, questionText: 'Half?' }] } })
-  homeworkApi.create.mockResolvedValue({ summary: { id: 5 } })
+  api.get.mockResolvedValue({ data: { data: [{ id: 1, name: 'Algebra', children: [{ id: 2, name: 'Fractions' }] }] } })
+  homeworkApi.saveTemplate.mockResolvedValue({ id: 5 })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/homework/new']}><Routes><Route path="/homework/new" element={<HomeworkCreatePage />} /><Route path="/homework/:id" element={<p>Assignment created</p>} /></Routes></MemoryRouter></QueryClientProvider>)
-  await screen.findByRole('option', { name: 'Student (#2)' })
-  await user.selectOptions(screen.getByLabelText('Student'), '2')
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/homework/new']}><Routes><Route path="/homework/new" element={<HomeworkCreatePage />} /><Route path="/homework" element={<p>Bank</p>} /></Routes></MemoryRouter></QueryClientProvider>)
   await user.type(screen.getByLabelText('Title'), 'Practice')
-  await screen.findByRole('option', { name: 'Algebra' })
-  await user.selectOptions(screen.getByLabelText('Browse problems'), '9')
-  await user.click(await screen.findByRole('checkbox'))
-  await user.click(screen.getByRole('button', { name: 'Assign homework' }))
-  await waitFor(() => expect(homeworkApi.create).toHaveBeenCalledWith({ studentId: 2, title: 'Practice', instructions: null, dueAt: null, problemIds: [7] }))
-  expect(await screen.findByText('Assignment created')).toBeInTheDocument()
+  await user.type(screen.getByLabelText('Question'), 'What is half of 1?')
+  await user.type(screen.getByLabelText(/Correct answer/), '1/2')
+  await user.selectOptions(await screen.findByLabelText('Main category'), '1')
+  await user.click(screen.getByLabelText('Fractions'))
+  await user.click(screen.getByRole('button', { name: 'Save homework' }))
+  await waitFor(() => expect(homeworkApi.saveTemplate.mock.calls[0][0]).toEqual(expect.objectContaining({ title: 'Practice', questions: [expect.objectContaining({ questionText: 'What is half of 1?', categoryIds: [1, 2], correctAnswer: '1/2', options: [] })] })))
+  expect(await screen.findByText('Bank')).toBeInTheDocument()
 })
