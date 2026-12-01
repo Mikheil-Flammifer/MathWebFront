@@ -65,7 +65,7 @@ export default function HomeworkPage() {
             <div><h3 className="font-semibold">{item.title}</h3><p className="text-sm text-chalk-400 mt-1">{staff ? `Student: ${item.studentName}` : `Teacher: ${item.teacherName}`} · {item.questionCount} questions</p>
               <p className="text-sm text-chalk-400 mt-1">Due: {dateTime(item.dueAt)}</p></div>
             <div className="text-sm text-right"><span className={item.submittedAt ? 'badge badge-success' : item.late ? 'badge badge-warning' : 'badge badge-gray'}>{item.submittedAt ? 'Submitted' : item.late ? 'Overdue' : 'Assigned'}</span>
-              {item.submittedAt && <p className="mt-2">{item.correctCount} / {item.questionCount} correct{item.late ? ' · Late' : ''}</p>}</div>
+              {item.submittedAt && <p className="mt-2">{item.score ?? item.correctCount} / {item.totalPoints ?? item.questionCount} points{item.late ? ' · Late' : ''}</p>}</div>
           </Link>)}</div> : <p className="card p-5 text-chalk-400">No homework yet.</p>}
       <Pagination page={page} data={assignments.data} setPage={setPage} />
     </section>

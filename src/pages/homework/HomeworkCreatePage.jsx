@@ -3,46 +3,26 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { homeworkApi } from '../../api/homeworkApi'
-import api from '../../api/axios'
+import { problemApi } from '../../api/problemApi'
+import MathText from '../../components/MathText'
 import CategorySelection from '../../components/category/CategorySelection'
+import useCategories from '../../hooks/useCategories'
+import { DIFFICULTY_LEVELS } from '../../utils/constants'
 import { parseApiError } from '../../utils/parseApiError'
 
-const newQuestion = () => ({ questionText: '', type: 'OPEN_ANSWER', correctAnswer: '', categoryIds: [], options: [{ text: '', correct: true }, { text: '', correct: false }] })
-
 export default function HomeworkCreatePage() {
-  const navigate = useNavigate()
-  const client = useQueryClient()
-  const [title, setTitle] = useState('')
-  const [instructions, setInstructions] = useState('')
-  const [questions, setQuestions] = useState([newQuestion()])
-  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api.get('/api/categories').then((res) => res.data.data) })
-  const save = useMutation({ mutationFn: homeworkApi.saveTemplate, onSuccess: () => {
-    client.invalidateQueries({ queryKey: ['homework-bank'] }); toast.success('Homework saved to your bank'); navigate('/homework')
-  }, onError: (error) => toast.error(parseApiError(error, 'Could not save homework.').message) })
-  function update(index, patch) { setQuestions((old) => old.map((q, i) => i === index ? { ...q, ...patch } : q)) }
-  function submit(event) {
-    event.preventDefault()
-    if (questions.some((q) => !q.categoryIds.length || !q.questionText.trim() || (q.type !== 'MULTIPLE_CHOICE' && !q.correctAnswer.trim()) || (q.type === 'MULTIPLE_CHOICE' && q.options.some((o) => !o.text.trim())))) {
-      toast.error('Complete each question, answer and category.'); return
-    }
-    save.mutate({ title: title.trim(), instructions: instructions.trim() || null, questions: questions.map((q) => ({ ...q, options: q.type === 'MULTIPLE_CHOICE' ? q.options : [], correctAnswer: q.type === 'MULTIPLE_CHOICE' ? null : q.correctAnswer, categoryIds: q.categoryIds.map(Number) })) })
-  }
-  return <div className="mx-auto max-w-4xl space-y-6">
-    <Link to="/homework" className="text-sm text-plasma-300">← Back to homework</Link>
-    <header><h1 className="text-3xl font-semibold">Create homework</h1><p className="mt-2 text-chalk-400">Write questions and save them to your homework bank. Assign the saved homework later.</p></header>
-    <form onSubmit={submit} className="space-y-5">
-      <section className="card space-y-4 p-5">
-        <label className="block">Title<input className="input-field mt-2 w-full" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label className="block">Instructions <span className="text-chalk-400">(optional)</span><textarea className="input-field mt-2 w-full" maxLength={5000} rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></label>
-      </section>
-      {questions.map((q, index) => <section key={index} className="card space-y-4 p-5">
-        <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Question {index + 1}</h2>{questions.length > 1 && <button type="button" className="text-plasma-300" onClick={() => setQuestions((old) => old.filter((_, i) => i !== index))}>Remove</button>}</div>
-        <label className="block">Question<textarea required maxLength={10000} rows={3} className="input-field mt-2 w-full" value={q.questionText} onChange={(e) => update(index, { questionText: e.target.value })} /></label>
-        <label className="block">Answer type<select className="input-field mt-2 w-full" value={q.type} onChange={(e) => update(index, { type: e.target.value })}><option value="OPEN_ANSWER">Text answer</option><option value="NUMERIC">Number or fraction</option><option value="MULTIPLE_CHOICE">Multiple choice</option></select></label>
-        {q.type === 'MULTIPLE_CHOICE' ? <fieldset className="space-y-3"><legend>Answer options (select the correct answer)</legend>{q.options.map((option, optionIndex) => <div className="flex items-center gap-2" key={optionIndex}><input aria-label={`Correct option ${optionIndex + 1}`} type="radio" name={`correct-${index}`} checked={option.correct} onChange={() => update(index, { options: q.options.map((o, i) => ({ ...o, correct: i === optionIndex })) })} /><input aria-label={`Option ${optionIndex + 1}`} className="input-field flex-1" required maxLength={2000} value={option.text} onChange={(e) => update(index, { options: q.options.map((o, i) => i === optionIndex ? { ...o, text: e.target.value } : o) })} />{q.options.length > 2 && <button type="button" onClick={() => { const options = q.options.filter((_, i) => i !== optionIndex); if (!options.some((o) => o.correct)) options[0] = { ...options[0], correct: true }; update(index, { options }) }}>Remove</button>}</div>)}{q.options.length < 10 && <button type="button" className="btn-secondary" onClick={() => update(index, { options: [...q.options, { text: '', correct: false }] })}>Add option</button>}</fieldset> : <label className="block">Correct answer<input required maxLength={200} className="input-field mt-2 w-full" value={q.correctAnswer} onChange={(e) => update(index, { correctAnswer: e.target.value })} /><span className="mt-1 block text-xs text-chalk-400">Separate alternative answers with ||</span></label>}
-        <div><h3 className="mb-2 font-medium">Category</h3>{categories.isLoading ? <p>Loading categories…</p> : categories.isError ? <p role="alert">Could not load categories.</p> : <CategorySelection categories={categories.data} ids={q.categoryIds} onChange={(categoryIds) => update(index, { categoryIds })} emptyLabel="Select a category" />}</div>
-      </section>)}
-      <div className="flex flex-wrap gap-3"><button type="button" className="btn-secondary" disabled={questions.length >= 50} onClick={() => setQuestions((old) => [...old, newQuestion()])}>Add question</button><button className="btn-primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save homework'}</button></div>
-    </form>
-  </div>
+  const navigate = useNavigate(); const client = useQueryClient()
+  const [title, setTitle] = useState(''); const [instructions, setInstructions] = useState('')
+  const [selected, setSelected] = useState([]); const [page, setPage] = useState(0); const [categoryIds, setCategoryIds] = useState([])
+  const categories = useCategories()
+  const problems = useQuery({ queryKey: ['homework-problem-picker', page, categoryIds], queryFn: () => problemApi.browse({ page, size: 20, sortBy: 'difficulty', ...(categoryIds.length ? { categoryIds } : {}) }) })
+  const save = useMutation({ mutationFn: homeworkApi.saveLinkedTemplate, onSuccess: () => { client.invalidateQueries({ queryKey: ['homework-bank'] }); toast.success('Homework saved'); navigate('/homework') }, onError: (e) => toast.error(parseApiError(e, 'Could not save homework.').message) })
+  function toggle(problem) { setSelected((old) => old.some((p) => p.id === problem.id) ? old.filter((p) => p.id !== problem.id) : old.length < 50 ? [...old, { ...problem, points: 1 }] : old) }
+  function submit(e) { e.preventDefault(); if (!selected.length) return toast.error('Choose at least one problem.'); if (selected.some((p) => !Number.isInteger(Number(p.points)) || Number(p.points) < 1 || Number(p.points) > 10000)) return toast.error('Points must be between 1 and 10000.'); save.mutate({ title: title.trim(), instructions: instructions.trim() || null, problems: selected.map((p) => ({ problemId: p.id, points: Number(p.points) })) }) }
+  const sorted = [...selected].sort((a, b) => (DIFFICULTY_LEVELS[a.difficultyLevel]?.level ?? 99) - (DIFFICULTY_LEVELS[b.difficultyLevel]?.level ?? 99) || a.id - b.id)
+  return <div className="mx-auto max-w-4xl space-y-6"><Link to="/homework" className="text-sm text-plasma-300">← Back to homework</Link><header><h1 className="text-3xl font-semibold">Create homework</h1><p className="mt-2 text-chalk-400">Choose existing problems and set their points. Questions are ordered from easier to harder.</p></header><form onSubmit={submit} className="space-y-5">
+    <section className="card space-y-4 p-5"><label className="block">Title<input required maxLength={200} className="input-field mt-2 w-full" value={title} onChange={(e) => setTitle(e.target.value)} /></label><label className="block">Instructions (optional)<textarea maxLength={5000} className="input-field mt-2 w-full" value={instructions} onChange={(e) => setInstructions(e.target.value)} /></label></section>
+    <section className="card space-y-4 p-5"><h2 className="text-xl font-semibold">Choose problems</h2><CategorySelection categories={categories.data ?? []} ids={categoryIds} onChange={(ids) => { setCategoryIds(ids); setPage(0) }} />{categories.isError && <p role="alert">Could not load categories.</p>}{problems.isLoading && <p>Loading problems…</p>}{problems.isError && <p role="alert">Could not load problems.</p>}{problems.data?.content.map((p) => <label key={p.id} className="flex gap-3 rounded-lg border border-space-500 p-3"><input type="checkbox" checked={selected.some((x) => x.id === p.id)} onChange={() => toggle(p)} /><span>#{p.id} · {DIFFICULTY_LEVELS[p.difficultyLevel]?.label} {p.staffOnly && '· Staff only'}<br /><MathText text={p.questionText || 'Image question'} /></span></label>)}<div className="flex items-center gap-3"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1}</span><button type="button" className="btn-secondary" disabled={!problems.data || problems.data.last} onClick={() => setPage(page + 1)}>Next</button></div></section>
+    <section className="card space-y-3 p-5"><h2 className="text-xl font-semibold">Selected: {selected.length} / 50</h2>{sorted.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-3"><span className="flex-1">#{p.id} · <MathText text={p.questionText} /></span><label>Points <input aria-label={`Points for problem ${p.id}`} type="number" min="1" max="10000" required className="input-field w-24" value={p.points} onChange={(e) => setSelected((old) => old.map((item) => item.id === p.id ? { ...item, points: e.target.value } : item))} /></label><button type="button" onClick={() => toggle(p)}>Remove</button></div>)}</section><button className="btn-primary" disabled={!title.trim() || !selected.length || save.isPending}>Save homework</button>
+  </form></div>
 }

@@ -19,8 +19,11 @@ it('groups mixed homework and assigns a saved template to an accepted student', 
   homeworkApi.getTemplate.mockResolvedValue({ summary: {}, questions: [{ problemId: 1, questionText: 'Find x', type: 'OPEN_ANSWER', correctAnswer: '2' }] })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/homework']}><Routes><Route path="/homework" element={<HomeworkBank userId={7} />} /><Route path="/homework/:id" element={<p>Assignment opened</p>} /></Routes></MemoryRouter></QueryClientProvider>)
-  expect(await screen.findByText('Mixed categories')).toBeInTheDocument()
-  expect(screen.getByText('Mixed subcategories')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Mixed categories' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Mixed subcategories' })).toBeInTheDocument()
+  await user.selectOptions(screen.getByLabelText('Category'), 'Algebra')
+  expect(screen.queryByText('Different topics')).not.toBeInTheDocument()
+  await user.selectOptions(screen.getByLabelText('Subcategory'), 'Mixed subcategories')
   const row = screen.getByText('Algebra review').parentElement.parentElement
   await user.click(within(row).getByRole('button', { name: 'Assign' }))
   expect(await screen.findByText('Find x')).toBeInTheDocument()

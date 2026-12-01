@@ -74,6 +74,7 @@ export default function ProblemEditPage() {
         lockQuest
         initial={{
           questId: problem.questId,
+          staffOnly: problem.staffOnly,
           questionText: problem.questionText,
           embedUrl: problem.embedUrl ?? '',
           problemType: problem.problemType,

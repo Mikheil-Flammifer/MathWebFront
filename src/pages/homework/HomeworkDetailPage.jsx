@@ -47,7 +47,7 @@ function Assignment({ detail, user, onUpdate }) {
     <header className="space-y-2"><h1 className="text-3xl font-semibold">{summary.title}</h1>
       <p className="text-chalk-400">Teacher: {summary.teacherName} · Student: {summary.studentName}</p>
       <p className="text-sm text-chalk-400">Due: {dateTime(summary.dueAt)}{summary.late ? ' · Late' : ''}</p>
-      {submitted ? <p className="text-emerald-300 font-medium">Score: {summary.correctCount} / {summary.questionCount} correct · Submitted {dateTime(summary.submittedAt)}</p> : <p className="text-plasma-300">Not submitted</p>}
+      {submitted ? <p className="text-emerald-300 font-medium">Score: {summary.score ?? summary.correctCount} / {summary.totalPoints ?? summary.questionCount} points · Submitted {dateTime(summary.submittedAt)}</p> : <p className="text-plasma-300">Not submitted</p>}
       {detail.instructions && <div className="card p-4 mt-3"><h2 className="font-semibold mb-2">Instructions</h2><p className="whitespace-pre-wrap">{detail.instructions}</p></div>}
     </header>
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -55,7 +55,7 @@ function Assignment({ detail, user, onUpdate }) {
         const result = results?.find((item) => item.problemId === question.problemId)
         const iframe = embedUrl(question)
         return <section className="card p-5 space-y-4" key={question.problemId}>
-          <h2 className="font-semibold">Question {index + 1}</h2>
+          <h2 className="font-semibold">Question {index + 1} · {question.points ?? 1} points</h2>
           <p><MathText text={question.questionText} /></p>
           {question.questionImagePath && <img className="max-h-80 max-w-full rounded-lg" src={getAssetUrl(question.questionImagePath)} alt={`Question ${index + 1}`} />}
           {iframe && <iframe src={iframe} title={`Interactive graph for question ${index + 1}`} className="w-full h-80 rounded-lg" sandbox="allow-scripts allow-same-origin allow-forms" loading="lazy" />}

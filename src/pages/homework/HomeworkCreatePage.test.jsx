@@ -4,24 +4,24 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { homeworkApi } from '../../api/homeworkApi'
-import api from '../../api/axios'
+import { problemApi } from '../../api/problemApi'
 import HomeworkCreatePage from './HomeworkCreatePage'
 
-vi.mock('../../api/homeworkApi', () => ({ homeworkApi: { saveTemplate: vi.fn() } }))
-vi.mock('../../api/axios', () => ({ default: { get: vi.fn() } }))
+vi.mock('../../api/homeworkApi', () => ({ homeworkApi: { saveLinkedTemplate: vi.fn() } }))
+vi.mock('../../api/problemApi', () => ({ problemApi: { browse: vi.fn() } }))
+vi.mock('../../hooks/useCategories', () => ({ default: () => ({ data: [] }) }))
 
-it('saves newly written questions to the homework bank without assigning a student', async () => {
+it('saves selected problems with individual scores', async () => {
   const user = userEvent.setup()
-  api.get.mockResolvedValue({ data: { data: [{ id: 1, name: 'Algebra', children: [{ id: 2, name: 'Fractions' }] }] } })
-  homeworkApi.saveTemplate.mockResolvedValue({ id: 5 })
+  problemApi.browse.mockResolvedValue({ content: [{ id: 7, questionText: 'Half?', difficultyLevel: 'LEVEL_1_BEGINNER', staffOnly: true }], last: true })
+  homeworkApi.saveLinkedTemplate.mockResolvedValue({ id: 1 })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/homework/new']}><Routes><Route path="/homework/new" element={<HomeworkCreatePage />} /><Route path="/homework" element={<p>Bank</p>} /></Routes></MemoryRouter></QueryClientProvider>)
   await user.type(screen.getByLabelText('Title'), 'Practice')
-  await user.type(screen.getByLabelText('Question'), 'What is half of 1?')
-  await user.type(screen.getByLabelText(/Correct answer/), '1/2')
-  await user.selectOptions(await screen.findByLabelText('Main category'), '1')
-  await user.click(screen.getByLabelText('Fractions'))
+  await user.click(await screen.findByRole('checkbox'))
+  await user.clear(screen.getByLabelText('Points for problem 7'))
+  await user.type(screen.getByLabelText('Points for problem 7'), '5')
   await user.click(screen.getByRole('button', { name: 'Save homework' }))
-  await waitFor(() => expect(homeworkApi.saveTemplate.mock.calls[0][0]).toEqual(expect.objectContaining({ title: 'Practice', questions: [expect.objectContaining({ questionText: 'What is half of 1?', categoryIds: [1, 2], correctAnswer: '1/2', options: [] })] })))
+  await waitFor(() => expect(homeworkApi.saveLinkedTemplate.mock.calls[0][0]).toEqual({ title: 'Practice', instructions: null, problems: [{ problemId: 7, points: 5 }] }))
   expect(await screen.findByText('Bank')).toBeInTheDocument()
 })

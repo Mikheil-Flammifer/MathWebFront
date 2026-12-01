@@ -50,7 +50,7 @@ describe('homework', () => {
     await user.click(screen.getByLabelText('Two'))
     await user.click(screen.getByRole('button', { name: 'Submit homework' }))
     await waitFor(() => expect(homeworkApi.submit).toHaveBeenCalledWith(5, [{ problemId: 7, selectedOptionId: null, text: '1/2' }, { problemId: 8, selectedOptionId: 11, text: null }]))
-    expect(await screen.findByText(/Score: 1 \/ 2 correct/)).toBeInTheDocument()
+    expect(await screen.findByText(/Score: 1 \/ 2 points/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit homework' })).not.toBeInTheDocument()
     vi.restoreAllMocks()
   })

@@ -90,6 +90,7 @@ export default function ProblemForm({
 }) {
   const [step, setStep] = useState(0);
   const [questId, setQuestId] = useState(String(initial?.questId ?? ''));
+  const [staffOnly, setStaffOnly] = useState(!!initial?.staffOnly);
   const [questionText, setQuestionText] = useState(initial?.questionText ?? '');
   const [embedUrl, setEmbedUrl] = useState(initial?.embedUrl ?? '');
   const [problemType, setProblemType] = useState(
@@ -271,6 +272,7 @@ export default function ProblemForm({
 
     const payload = {
       questId: questId ? Number(questId) : null,
+      staffOnly: !questId && staffOnly,
       questionText: questionText.trim(),
       problemType,
       difficultyLevel,
@@ -394,6 +396,7 @@ export default function ProblemForm({
             </select>
             {fieldError('questId')}
           </div>
+          {!questId && <label className="flex items-center gap-2 text-sm text-white/80"><input type="checkbox" checked={staffOnly} onChange={(e) => setStaffOnly(e.target.checked)} /> Staff only (hidden from students in the problem library)</label>}
 
           <div>
             {categoriesLoading && <p className={helpClass}>Loading categories...</p>}
