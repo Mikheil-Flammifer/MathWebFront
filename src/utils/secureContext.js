@@ -14,7 +14,7 @@ export function checkSecureContext() {
   }
 
   console.error(
-    'MathWeb is running over HTTP. Login cookies are Secure and will not work. Use HTTPS.'
+    'Mathable is running over HTTP. Login cookies are Secure and will not work. Use HTTPS.'
   )
 
   const banner = document.createElement('div')

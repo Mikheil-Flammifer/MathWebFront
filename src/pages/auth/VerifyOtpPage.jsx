@@ -52,7 +52,7 @@ export default function VerifyOtpPage() {
       if (d?.accessToken) {
         // backend logged us in right after verification
         setAuth(d.user)
-        toast.success('Email verified. Welcome to MathWeb!')
+        toast.success('Email verified. Welcome to Mathable!')
         navigate('/home', { replace: true })
       } else {
         toast.success('Email verified. You can sign in now.')
