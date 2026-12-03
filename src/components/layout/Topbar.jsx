@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Search, X, Menu, PlayCircle } from 'lucide-react'
 import { videoApi } from '../../api/videoApi'
 import useAuthStore from '../../store/authStore'
 import { getAssetUrl } from '../../utils/helpers'
-import Logo from '../common/Logo'
 import UserMenu from './UserMenu'
 import NotificationBell from '../notification/NotificationBell'
 
@@ -31,140 +30,71 @@ function LessonSuggestions({ open, current, loading, error, data }) {
   </div>
 }
 
-export default function Topbar({ onMobileMenuClick }) {
+function SearchBox({ mobile = false, onClose }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') || '')
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [mode, setMode] = useState(params.get('q') ? (location.pathname === '/problems' ? 'problems' : 'video') : '')
   const [active, setActive] = useState(false)
   const [keyword, setKeyword] = useState('')
+  const input = useRef(null)
   const userId = useAuthStore((s) => s.user?.id)
-  const isProblems = /^\/problems(?:\s|$)/i.test(q)
-  const term = q.replace(/^\/(?:video|problems)(?:\s+|$)/i, '').trim()
+  const term = q.trim()
   useEffect(() => {
     const timer = setTimeout(() => setKeyword(term), 250)
     return () => clearTimeout(timer)
   }, [term])
+  useEffect(() => {
+    setQ(params.get('q') || '')
+    setMode(params.get('q') ? (location.pathname === '/problems' ? 'problems' : 'video') : '')
+  }, [location.pathname, location.search])
   const current = !!term && term === keyword
   const suggestions = useQuery({
     queryKey: ['lesson-suggestions', userId, keyword],
     queryFn: () => videoApi.search(keyword, 0, 5).then((res) => res.data.data),
-    enabled: !!userId && active && current && !isProblems,
-    retry: false,
+    enabled: !!userId && active && current && mode !== 'problems', retry: false,
   })
-  const suggestionsProps = { open: active && !!term && !isProblems, current, loading: suggestions.isLoading,
-    error: suggestions.isError, data: current ? suggestions.data : null }
-  const searchBlur = (event) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setActive(false)
-  }
-  const searchKeyDown = (event) => {
-    if (event.key === 'Escape') setActive(false)
-  }
-
-  // Sync search input with URL
-  useEffect(() => {
-    setQ(params.get('q') ? (location.pathname === '/problems' ? '/problems ' : '') + params.get('q') : '')
-  }, [params])
-
-  // Close search on route change
-  useEffect(() => {
-    setSearchOpen(false)
-    setActive(false)
-  }, [location])
-
-  const submit = (e) => {
-    e.preventDefault()
-    const target = isProblems ? '/problems' : '/home'
+  const submit = (event) => {
+    event.preventDefault()
+    const target = mode === 'problems' ? '/problems' : '/home'
     navigate(term ? `${target}?q=${encodeURIComponent(term)}` : target)
-    setSearchOpen(false)
     setActive(false)
+    onClose?.()
   }
+  const choose = (next) => { setMode(next); setActive(true); input.current?.focus() }
+  return <form role="search" onSubmit={submit} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setActive(false) }}
+    onKeyDown={(event) => { if (event.key === 'Escape') setActive(false) }} className="relative w-full">
+    <div className="flex min-w-0 items-center gap-1 rounded-xl border border-space-500 bg-space-800 px-2 focus-within:border-plasma-500">
+      <Search size={18} className="shrink-0 text-chalk-500" />
+      {mode && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-space-600 px-2 py-1 text-sm text-chalk-100">
+        /{mode === 'video' ? 'video' : 'problems'}
+        <button type="button" aria-label={`Remove ${mode === 'video' ? 'videos' : 'problems'} filter`} onClick={() => { setMode(''); setActive(true); input.current?.focus() }} className="p-1"><X size={14} /></button>
+      </span>}
+      <input ref={input} value={q} onChange={(event) => { setQ(event.target.value); setActive(true) }} onFocus={() => setActive(true)}
+        onKeyDown={(event) => { if (event.key === 'Backspace' && !q && mode) { event.preventDefault(); setMode('') } }}
+        placeholder="Search..." aria-label={mobile ? 'Search videos on mobile' : 'Search videos'} autoFocus={mobile}
+        className="min-w-0 flex-1 bg-transparent py-3 text-base text-chalk-50 outline-none placeholder:text-chalk-500" />
+      <button type="submit" aria-label="Submit search" className="shrink-0 rounded-lg p-2 text-plasma-300 hover:bg-space-700"><Search size={20} /></button>
+      {mobile && <button type="button" aria-label="Close search" onClick={onClose} className="shrink-0 rounded-lg p-2 text-chalk-400"><X size={20} /></button>}
+    </div>
+    {active && !mode && !term && <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl">
+      <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-space-700" onClick={() => choose('video')}>Videos</button>
+      <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-space-700" onClick={() => choose('problems')}>Problems</button>
+    </div>}
+    <LessonSuggestions open={active && !!term && mode !== 'problems'} current={current} loading={suggestions.isLoading} error={suggestions.isError} data={current ? suggestions.data : null} />
+  </form>
+}
 
-  const choices = active && !term && !q.trim() && <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl">
-    {[['/video', 'Videos'], ['/problems', 'Problems']].map(([prefix, label]) => <button key={prefix} type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-space-700 focus:bg-space-700" onClick={(event) => { setQ(prefix + ' '); setActive(true); event.currentTarget.closest('form')?.querySelector('input')?.focus() }}>{label}</button>)}
-  </div>
-
-  return (
-    <header className="sticky top-0 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] glass border-b border-space-500 flex items-center gap-4 px-4 sm:px-6 lg:px-8 safe-area-inset-top">
-      <button
-        onClick={onMobileMenuClick}
-        className="lg:hidden p-2 rounded-lg hover:bg-space-600 transition-colors no-zoom"
-        aria-label="Open menu"
-      >
-        <Menu size={24} className="text-chalk-200" />
-      </button>
-
-      {/* Search - Desktop */}
-      <form onSubmit={submit} onBlur={searchBlur} onKeyDown={searchKeyDown} className="hidden sm:block flex-1 max-w-xl" role="search">
-        <div className="relative">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-chalk-500 pointer-events-none" />
-          <input
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setActive(true) }}
-            onFocus={() => setActive(true)}
-            placeholder="Search lessons, e.g. quadratic equations"
-            className="input-field pl-10 pr-10 py-2.5 bg-space-800/80 touch-target"
-            aria-label="Search videos"
-          />
-          {q && (
-            <button
-              type="button"
-              onClick={() => { setQ(''); navigate('/home') }}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 btn-icon w-7 h-7 touch-target no-zoom"
-              aria-label="Clear search"
-            >
-              <X size={14} />
-            </button>
-          )}
-          {choices}
-          <LessonSuggestions {...suggestionsProps} />
-        </div>
-      </form>
-
-      {/* Mobile Search Toggle */}
-      <button
-        onClick={() => setSearchOpen(!searchOpen)}
-        className="sm:hidden p-2 rounded-lg hover:bg-space-600 transition-colors touch-target no-zoom"
-        aria-label="Search"
-      >
-        <Search size={22} className="text-chalk-200" />
-      </button>
-
-      {/* User Menu */}
-        {/* Notifications + User Menu */}
-        <div className="ml-auto flex items-center gap-1.5">
-          <NotificationBell />
-          <UserMenu />
-        </div>
-
-      {/* Mobile Search Bar (slides down) */}
-      {searchOpen && (
-        <div className="sm:hidden absolute top-16 left-0 right-0 bg-space-800/95 backdrop-blur-md border-b border-space-500 p-4">
-          <form onSubmit={submit} onBlur={searchBlur} onKeyDown={searchKeyDown} className="relative" role="search">
-            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-chalk-500" />
-            <input
-              value={q}
-              onChange={(e) => { setQ(e.target.value); setActive(true) }}
-              onFocus={() => setActive(true)}
-              placeholder="Search lessons..."
-              aria-label="Search videos on mobile"
-              autoFocus
-              className="w-full pl-12 pr-12 py-3 rounded-xl bg-space-700 border border-space-500 text-chalk-50 placeholder:text-chalk-600 focus:outline-none focus:border-plasma-500 text-lg"
-            />
-            <button
-              type="button"
-              onClick={() => setSearchOpen(false)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-chalk-500 hover:text-chalk-200 p-2 touch-target no-zoom"
-              aria-label="Close search"
-            >
-              <X size={24} />
-            </button>
-            {choices}
-          <LessonSuggestions {...suggestionsProps} />
-          </form>
-        </div>
-      )}
-    </header>
-  )
+export default function Topbar({ onMobileMenuClick }) {
+  const [searchOpen, setSearchOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => setSearchOpen(false), [location.pathname, location.search])
+  return <header className="sticky top-0 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] glass border-b border-space-500 flex items-center gap-4 px-4 sm:px-6 lg:px-8 safe-area-inset-top">
+    <button onClick={onMobileMenuClick} className="lg:hidden p-2 rounded-lg hover:bg-space-600" aria-label="Open menu"><Menu size={24} /></button>
+    <div className="hidden sm:block flex-1 max-w-xl"><SearchBox /></div>
+    <button onClick={() => setSearchOpen(!searchOpen)} className="sm:hidden p-2 rounded-lg touch-target" aria-label="Search"><Search size={22} /></button>
+    <div className="ml-auto flex items-center gap-1.5"><NotificationBell /><UserMenu /></div>
+    {searchOpen && <div className="sm:hidden absolute top-16 left-0 right-0 bg-space-800/95 border-b border-space-500 p-3"><SearchBox mobile onClose={() => setSearchOpen(false)} /></div>}
+  </header>
 }

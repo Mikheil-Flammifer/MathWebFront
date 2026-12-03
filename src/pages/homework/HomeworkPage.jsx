@@ -12,7 +12,7 @@ import HomeworkBank from './HomeworkBank'
 
 function Pagination({ page, data, setPage }) {
   if (!data || (data.totalPages <= 1 && page === 0)) return null
-  return <div className="flex flex-wrap items-center gap-3 text-sm">
+  return <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-center sm:gap-3">
     <button className="btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
     <PageJump page={page} totalPages={Math.max(data.totalPages, 1)} onChange={setPage} />
     <button className="btn-secondary" disabled={data.last} onClick={() => setPage(page + 1)}>Next</button>

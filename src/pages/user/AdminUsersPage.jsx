@@ -305,7 +305,7 @@ export default function AdminUsersPage() {
       )}
 
       {data && data.totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-between">
+        <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-center sm:gap-3">
           <button
             type="button"
             className="btn-secondary"

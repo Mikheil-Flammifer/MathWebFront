@@ -103,7 +103,7 @@ export default function ProblemCatalogPage() {
           return problem.locked ? <div key={problem.id} className="card space-y-4 p-5">{content}{problem.questId && <Link className="text-sm text-plasma-300" to={`/quests/${problem.questId}`}>View quest</Link>}</div> :
             <Link key={problem.id} to={`/problems/${problem.id}`} state={{ fromProblemCatalog: true, catalogSearch: searchParams.toString() }} className="card block space-y-4 p-5 transition hover:-translate-y-0.5 hover:border-plasma-400">{content}</Link>
         })}</div>}
-      <nav aria-label="Problem pages" className="flex flex-wrap items-center justify-center sm:justify-between gap-4"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => update('page', String(page - 1))}>Previous</button><PageJump page={page} totalPages={Math.max(1, result.data.totalPages)} onChange={(next) => update('page', String(next))} /><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => update('page', String(page + 1))}>Next</button></nav>
+      <nav aria-label="Problem pages" className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-center sm:gap-3"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => update('page', String(page - 1))}>Previous</button><PageJump page={page} totalPages={Math.max(1, result.data.totalPages)} onChange={(next) => update('page', String(next))} /><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => update('page', String(page + 1))}>Next</button></nav>
     </>}
   </div>
 }

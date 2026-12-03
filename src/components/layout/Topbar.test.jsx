@@ -33,10 +33,34 @@ describe('lesson suggestions', () => {
     const input = screen.getByLabelText('Search videos')
     await user.click(input)
     await user.click(screen.getByRole('button', { name: 'Problems' }))
-    expect(input).toHaveValue('/problems ')
-    await user.type(input, 'fractions{Enter}')
+    expect(screen.getByRole('button', { name: 'Remove problems filter' })).toBeInTheDocument()
+    await user.type(input, 'fractions')
+    await user.click(screen.getByRole('button', { name: 'Submit search' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/problems?q=fractions')
     expect(videoApi.search).not.toHaveBeenCalled()
+  })
+
+  it('removes the selected filter as a single unit', async () => {
+    const user = userEvent.setup()
+    show()
+    const input = screen.getByLabelText('Search videos')
+    await user.click(input)
+    await user.click(screen.getByRole('button', { name: 'Videos' }))
+    expect(screen.getByText('/video')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove videos filter' }))
+    expect(screen.queryByText('/video')).not.toBeInTheDocument()
+    expect(input).toHaveValue('')
+  })
+
+  it('submits problem search from the mobile button', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(screen.getByRole('button', { name: 'Problems' }))
+    await user.type(screen.getByLabelText('Search videos on mobile'), 'algebra')
+    const submitButtons = screen.getAllByRole('button', { name: 'Submit search' })
+    await user.click(submitButtons[submitButtons.length - 1])
+    expect(screen.getByTestId('location')).toHaveTextContent('/problems?q=algebra')
   })
   it('updates suggestions as the user types and opens the chosen lesson', async () => {
     videoApi.search.mockImplementation(async (keyword) => ({ data: { data: { content: keyword === 'M' ? [

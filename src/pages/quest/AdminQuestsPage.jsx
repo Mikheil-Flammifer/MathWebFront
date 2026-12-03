@@ -163,7 +163,7 @@ export default function AdminQuestsPage() {
           ))}
 
           {data && data.totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-center sm:gap-3">
               <button
                 className="btn-secondary inline-flex items-center gap-1"
                 disabled={page === 0}
