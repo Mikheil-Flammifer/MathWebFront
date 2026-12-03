@@ -40,7 +40,8 @@ export default function Topbar({ onMobileMenuClick }) {
   const [active, setActive] = useState(false)
   const [keyword, setKeyword] = useState('')
   const userId = useAuthStore((s) => s.user?.id)
-  const term = q.trim()
+  const isProblems = /^\/problems(?:\s|$)/i.test(q)
+  const term = q.replace(/^\/(?:video|problems)(?:\s+|$)/i, '').trim()
   useEffect(() => {
     const timer = setTimeout(() => setKeyword(term), 250)
     return () => clearTimeout(timer)
@@ -49,10 +50,10 @@ export default function Topbar({ onMobileMenuClick }) {
   const suggestions = useQuery({
     queryKey: ['lesson-suggestions', userId, keyword],
     queryFn: () => videoApi.search(keyword, 0, 5).then((res) => res.data.data),
-    enabled: !!userId && active && current,
+    enabled: !!userId && active && current && !isProblems,
     retry: false,
   })
-  const suggestionsProps = { open: active && !!term, current, loading: suggestions.isLoading,
+  const suggestionsProps = { open: active && !!term && !isProblems, current, loading: suggestions.isLoading,
     error: suggestions.isError, data: current ? suggestions.data : null }
   const searchBlur = (event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setActive(false)
@@ -63,7 +64,7 @@ export default function Topbar({ onMobileMenuClick }) {
 
   // Sync search input with URL
   useEffect(() => {
-    setQ(params.get('q') || '')
+    setQ(params.get('q') ? (location.pathname === '/problems' ? '/problems ' : '') + params.get('q') : '')
   }, [params])
 
   // Close search on route change
@@ -74,11 +75,15 @@ export default function Topbar({ onMobileMenuClick }) {
 
   const submit = (e) => {
     e.preventDefault()
-    const term = q.trim()
-    navigate(term ? `/home?q=${encodeURIComponent(term)}` : '/home')
+    const target = isProblems ? '/problems' : '/home'
+    navigate(term ? `${target}?q=${encodeURIComponent(term)}` : target)
     setSearchOpen(false)
     setActive(false)
   }
+
+  const choices = active && !term && !q.trim() && <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl">
+    {[['/video', 'Videos'], ['/problems', 'Problems']].map(([prefix, label]) => <button key={prefix} type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-space-700 focus:bg-space-700" onClick={(event) => { setQ(prefix + ' '); setActive(true); event.currentTarget.closest('form')?.querySelector('input')?.focus() }}>{label}</button>)}
+  </div>
 
   return (
     <header className="sticky top-0 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] glass border-b border-space-500 flex items-center gap-4 px-4 sm:px-6 lg:px-8 safe-area-inset-top">
@@ -112,6 +117,7 @@ export default function Topbar({ onMobileMenuClick }) {
               <X size={14} />
             </button>
           )}
+          {choices}
           <LessonSuggestions {...suggestionsProps} />
         </div>
       </form>
@@ -154,7 +160,8 @@ export default function Topbar({ onMobileMenuClick }) {
             >
               <X size={24} />
             </button>
-            <LessonSuggestions {...suggestionsProps} />
+            {choices}
+          <LessonSuggestions {...suggestionsProps} />
           </form>
         </div>
       )}

@@ -1,3 +1,4 @@
+import PageJump from '../../components/common/PageJump'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Lock, Plus, BookOpen } from 'lucide-react'
@@ -37,10 +38,11 @@ export default function ProblemCatalogPage() {
   const sort = Object.hasOwn(SORTS, sortParam) ? sortParam : 'difficulty-asc'
   const rawPage = Number(searchParams.get('page') || 0)
   const page = Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0
+  const keyword = (searchParams.get('q') || '').trim()
   const [sortBy, descending] = SORTS[sort]
   const selection = categorySelection(categories.data ?? [], selectedCategories)
   const invalidCategories = !!categories.data && selectedCategories.length > 0 && (!selection.mainId || selectedCategories.some((id) => id !== selection.mainId && !selection.subIds.includes(id)))
-  const params = { page, size: PAGE_SIZE, sortBy, descending, source, progress,
+  const params = { page, size: PAGE_SIZE, sortBy, descending, source, progress, ...(keyword ? { keyword } : {}),
     ...(selectedCategories.length ? { categoryIds: selectedCategories } : {}), ...(difficulty ? { difficulty } : {}), ...(problemType ? { problemType } : {}) }
   const result = useQuery({ queryKey: ['problem-catalog', userId, params], queryFn: () => problemApi.browse(params), enabled: !!userId && !invalidCategories })
   const activeCount = [selectedCategories.length > 0, difficulty, problemType, source !== 'all', progress !== 'all'].filter(Boolean).length
@@ -74,6 +76,7 @@ export default function ProblemCatalogPage() {
       {staff && <Link to="/admin/problems/new" className="btn-primary inline-flex items-center gap-2"><Plus size={17} /> New problem</Link>}
     </header>
 
+    {keyword && <p className="text-sm text-chalk-400">Search results for “{keyword}”. {!staff && 'Text search includes standalone problems; quest problems are available through filters.'}</p>}
     <FilterPanel label="Problem" activeCount={activeCount} onClear={clearFilters}>
       <CategorySelection categories={categories.data ?? []} ids={selectedCategories} onChange={setCategories} />
       {invalidCategories && <p role="alert" className="text-amber-300">These category selections do not share one main category. Choose a category again.</p>}
@@ -100,7 +103,7 @@ export default function ProblemCatalogPage() {
           return problem.locked ? <div key={problem.id} className="card space-y-4 p-5">{content}{problem.questId && <Link className="text-sm text-plasma-300" to={`/quests/${problem.questId}`}>View quest</Link>}</div> :
             <Link key={problem.id} to={`/problems/${problem.id}`} state={{ fromProblemCatalog: true, catalogSearch: searchParams.toString() }} className="card block space-y-4 p-5 transition hover:-translate-y-0.5 hover:border-plasma-400">{content}</Link>
         })}</div>}
-      <nav aria-label="Problem pages" className="flex items-center justify-between gap-4"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => update('page', String(page - 1))}>Previous</button><span className="text-sm text-chalk-400">Page {page + 1} of {Math.max(1, result.data.totalPages)}</span><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => update('page', String(page + 1))}>Next</button></nav>
+      <nav aria-label="Problem pages" className="flex flex-wrap items-center justify-center sm:justify-between gap-4"><button type="button" className="btn-secondary" disabled={page === 0} onClick={() => update('page', String(page - 1))}>Previous</button><PageJump page={page} totalPages={Math.max(1, result.data.totalPages)} onChange={(next) => update('page', String(next))} /><button type="button" className="btn-secondary" disabled={result.data.last} onClick={() => update('page', String(page + 1))}>Next</button></nav>
     </>}
   </div>
 }

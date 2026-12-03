@@ -1,3 +1,4 @@
+import PageJump from '../../components/common/PageJump'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import {
@@ -313,9 +314,7 @@ export default function AdminUsersPage() {
           >
             ← Previous
           </button>
-          <span className="text-sm text-chalk-400">
-            Page {data.page + 1} of {data.totalPages} · {data.totalElements} users
-          </span>
+          <PageJump page={page} totalPages={data.totalPages} onChange={setPage} disabled={isPlaceholderData} />
           <button
             type="button"
             className="btn-secondary"

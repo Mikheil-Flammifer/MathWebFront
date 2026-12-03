@@ -27,6 +27,17 @@ beforeEach(() => {
 })
 
 describe('lesson suggestions', () => {
+  it('searches the problem catalog after choosing problems', async () => {
+    const user = userEvent.setup()
+    show()
+    const input = screen.getByLabelText('Search videos')
+    await user.click(input)
+    await user.click(screen.getByRole('button', { name: 'Problems' }))
+    expect(input).toHaveValue('/problems ')
+    await user.type(input, 'fractions{Enter}')
+    expect(screen.getByTestId('location')).toHaveTextContent('/problems?q=fractions')
+    expect(videoApi.search).not.toHaveBeenCalled()
+  })
   it('updates suggestions as the user types and opens the chosen lesson', async () => {
     videoApi.search.mockImplementation(async (keyword) => ({ data: { data: { content: keyword === 'M' ? [
       { id: 3, title: 'Math basics' }, { id: 4, title: 'Multiplication' },

@@ -1,3 +1,4 @@
+import PageJump from '../../components/common/PageJump'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,9 +12,9 @@ import HomeworkBank from './HomeworkBank'
 
 function Pagination({ page, data, setPage }) {
   if (!data || (data.totalPages <= 1 && page === 0)) return null
-  return <div className="flex items-center gap-3 text-sm">
+  return <div className="flex flex-wrap items-center gap-3 text-sm">
     <button className="btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
-    <span>Page {page + 1} of {Math.max(data.totalPages, 1)}</span>
+    <PageJump page={page} totalPages={Math.max(data.totalPages, 1)} onChange={setPage} />
     <button className="btn-secondary" disabled={data.last} onClick={() => setPage(page + 1)}>Next</button>
   </div>
 }

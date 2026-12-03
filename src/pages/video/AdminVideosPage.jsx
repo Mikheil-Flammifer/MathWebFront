@@ -1,3 +1,4 @@
+import PageJump from '../../components/common/PageJump'
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -274,9 +275,7 @@ export default function AdminVideosPage() {
           >
             ← Previous
           </button>
-          <span className="text-sm text-chalk-400">
-            Page {data.page + 1} of {data.totalPages} · {data.totalElements} videos
-          </span>
+          <PageJump page={page} totalPages={data.totalPages} onChange={setPage} disabled={isPlaceholderData} />
           <button
             type="button"
             className="btn-secondary"

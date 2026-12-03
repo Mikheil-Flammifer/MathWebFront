@@ -1,3 +1,4 @@
+import PageJump from '../../components/common/PageJump'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -171,7 +172,7 @@ export default function QuestMapPage() {
           ))}
 
           {data && data.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 className="btn-secondary inline-flex items-center gap-1"
                 disabled={page === 0}
@@ -179,9 +180,7 @@ export default function QuestMapPage() {
               >
                 <ChevronLeft size={15} /> Prev
               </button>
-              <span className="text-sm opacity-80">
-                Page {data.page + 1} of {data.totalPages}
-              </span>
+              <PageJump page={page} totalPages={data.totalPages} onChange={setPage} />
               <button
                 className="btn-secondary inline-flex items-center gap-1"
                 disabled={data.last}
