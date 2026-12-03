@@ -144,9 +144,9 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <form onSubmit={submitSearch} className="flex items-center gap-2">
+        <form onSubmit={submitSearch} className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <input
-            className={inputClass}
+            className={inputClass + ' min-w-0 flex-1'}
             value={keywordInput}
             placeholder="Search name or email"
             onChange={(e) => setKeywordInput(e.target.value)}
@@ -239,7 +239,7 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <select
                     className={inputClass + ' py-1.5'}
                     value={u.role}
@@ -304,7 +304,7 @@ export default function AdminUsersPage() {
       )}
 
       {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-between">
           <button
             type="button"
             className="btn-secondary"

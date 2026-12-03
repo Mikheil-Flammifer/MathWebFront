@@ -64,7 +64,7 @@ export default function AdminQuestsPage() {
         <ArrowLeft size={16} /> Quests
       </Link>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-white">Manage quests</h1>
         <Link to="/admin/quests/new" className="btn-primary inline-flex items-center gap-1">
           <Plus size={15} /> New quest
@@ -100,8 +100,8 @@ export default function AdminQuestsPage() {
                       className="card p-4 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-3">
-                          <h3 className="font-semibold">{quest.title}</h3>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h3 className="font-semibold break-words">{quest.title}</h3>
                           {quest.published ? (
                             <span className="badge badge-success">Published</span>
                           ) : (
@@ -114,7 +114,7 @@ export default function AdminQuestsPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                         <Link
                           to={`/quests/${quest.id}`}
                           className="btn-secondary inline-flex items-center gap-1"

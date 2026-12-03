@@ -125,12 +125,12 @@ function ConfirmDelete({ cat, pending, onCancel, onConfirm }) {
 
 function SubRow({ cat, onEdit, onDelete }) {
   return (
-    <div className="flex items-center gap-3 pl-12 pr-3 py-2.5 border-t border-space-500 hover:bg-space-600/40 transition-colors">
+    <div className="flex flex-wrap items-center gap-2 pl-4 sm:pl-12 pr-3 py-2.5 border-t border-space-500 hover:bg-space-600/40 transition-colors">
       <span
         className="w-2.5 h-2.5 rounded-full shrink-0 border border-space-400"
         style={cat.color ? { backgroundColor: cat.color, borderColor: cat.color } : undefined}
       />
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1 basis-1/2 sm:basis-auto">
         <p className="text-sm text-chalk-100 truncate">{cat.name}</p>
         <p className="font-mono text-[11px] text-chalk-500 truncate">{cat.slug}</p>
       </div>
@@ -145,7 +145,7 @@ function MainCard({ cat, open, onToggle, onEdit, onDelete, onAddSub }) {
   const subs = cat.children || []
   return (
     <div className="rounded-xl border border-space-500 bg-space-700 overflow-hidden">
-      <div className="flex items-center gap-3 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 p-3 sm:p-4">
         <button
           type="button"
           className="btn-icon shrink-0"
@@ -161,10 +161,10 @@ function MainCard({ cat, open, onToggle, onEdit, onDelete, onAddSub }) {
           style={{ backgroundColor: cat.color || '#475569' }}
         />
 
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1 basis-1/2 sm:basis-auto">
           <p className="font-display font-semibold text-chalk-50 truncate">{cat.name}</p>
           <p className="text-xs text-chalk-500">
-            <span className="font-mono">{cat.slug}</span>
+            <span className="font-mono break-all">{cat.slug}</span>
             {' · '}
             {subs.length} {subs.length === 1 ? 'subcategory' : 'subcategories'}
           </p>

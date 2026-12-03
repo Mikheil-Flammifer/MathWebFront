@@ -103,7 +103,7 @@ export default function AdminVideosPage() {
         <ArrowLeft size={16} /> Home
       </Link>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-white">Manage videos</h1>
         <Link to="/admin/videos/new" className="btn-primary inline-flex items-center gap-1">
           <Plus size={15} /> Upload video
@@ -111,9 +111,9 @@ export default function AdminVideosPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <form onSubmit={submitSearch} className="flex items-center gap-2">
+        <form onSubmit={submitSearch} className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <input
-            className={inputClass}
+            className={inputClass + ' min-w-0 flex-1'}
             value={keywordInput}
             placeholder="Search by title"
             onChange={(e) => setKeywordInput(e.target.value)}
@@ -175,7 +175,7 @@ export default function AdminVideosPage() {
                 className="card flex flex-wrap items-center justify-between gap-3 p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="grid aspect-video w-28 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/40 text-chalk-600">
+                  <div className="grid aspect-video w-20 shrink-0 sm:w-28 place-items-center overflow-hidden rounded-lg bg-black/40 text-chalk-600">
                     {video.thumbnailPath ? (
                       <img
                         src={getAssetUrl(video.thumbnailPath)}
@@ -209,7 +209,7 @@ export default function AdminVideosPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   {confirming ? (
                     <>
                       <span className="text-sm text-red-300">Delete this video?</span>
@@ -265,7 +265,7 @@ export default function AdminVideosPage() {
       )}
 
       {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-between">
           <button
             type="button"
             className="btn-secondary"
