@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Search, X, Menu, PlayCircle } from 'lucide-react'
 import { videoApi } from '../../api/videoApi'
+import { problemApi } from '../../api/problemApi'
 import useAuthStore from '../../store/authStore'
 import { getAssetUrl } from '../../utils/helpers'
 import UserMenu from './UserMenu'
 import NotificationBell from '../notification/NotificationBell'
+
+const MathText = lazy(() => import('../MathText'))
 
 function LessonThumbnail({ path }) {
   const [failedPath, setFailedPath] = useState(null)
@@ -26,6 +29,21 @@ function LessonSuggestions({ open, current, loading, error, data }) {
           <span className="min-w-0"><span className="block truncate font-medium">{video.title}</span>{video.categoryName && <span className="block truncate text-chalk-400">{video.categoryName}</span>}</span>
         </Link>
       </li>)}</ul> : <p className="px-3 py-2 text-sm text-chalk-400">No matching lessons found.</p>}
+    {current && data && !data.last && <p className="px-3 pt-2 text-sm text-chalk-400">Showing the first 5 matches. Press Enter to see all results.</p>}
+  </div>
+}
+
+function ProblemSuggestions({ open, current, loading, error, data }) {
+  if (!open) return null
+  return <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl" aria-live="polite">
+    {!current || loading ? <p className="px-3 py-2 text-sm text-chalk-400">Searching problems…</p> : error ?
+      <p className="px-3 py-2 text-sm text-chalk-400">Could not load suggestions. Press Enter to search.</p> :
+      data?.content?.length ? <ul className="space-y-1">{data.content.map((problem) => <li key={problem.id}>
+        <Link to={`/problems/${problem.id}`} className="block rounded-lg px-3 py-2.5 text-sm text-chalk-100 hover:bg-space-700 focus:bg-space-700 focus:outline-none">
+          <span className="block text-xs text-chalk-400">Problem #{problem.id}</span>
+          <Suspense fallback={<span>{problem.questionText || 'Image question'}</span>}><MathText text={problem.questionText || 'Image question'} /></Suspense>
+        </Link>
+      </li>)}</ul> : <p className="px-3 py-2 text-sm text-chalk-400">No matching problems found.</p>}
     {current && data && !data.last && <p className="px-3 pt-2 text-sm text-chalk-400">Showing the first 5 matches. Press Enter to see all results.</p>}
   </div>
 }
@@ -55,6 +73,11 @@ function SearchBox({ mobile = false, onClose }) {
     queryFn: () => videoApi.search(keyword, 0, 5).then((res) => res.data.data),
     enabled: !!userId && active && current && mode !== 'problems', retry: false,
   })
+  const problemSuggestions = useQuery({
+    queryKey: ['problem-suggestions', userId, keyword],
+    queryFn: () => problemApi.browse({ keyword, page: 0, size: 5 }),
+    enabled: !!userId && active && current && mode === 'problems', retry: false,
+  })
   const submit = (event) => {
     event.preventDefault()
     const target = mode === 'problems' ? '/problems' : '/home'
@@ -83,6 +106,7 @@ function SearchBox({ mobile = false, onClose }) {
       <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-space-700" onClick={() => choose('problems')}>Problems</button>
     </div>}
     <LessonSuggestions open={active && !!term && mode !== 'problems'} current={current} loading={suggestions.isLoading} error={suggestions.isError} data={current ? suggestions.data : null} />
+    <ProblemSuggestions open={active && !!term && mode === 'problems'} current={current} loading={problemSuggestions.isLoading} error={problemSuggestions.isError} data={current ? problemSuggestions.data : null} />
   </form>
 }
 

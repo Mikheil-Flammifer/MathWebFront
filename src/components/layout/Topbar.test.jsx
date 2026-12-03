@@ -5,9 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import useAuthStore from '../../store/authStore'
 import { videoApi } from '../../api/videoApi'
+import { problemApi } from '../../api/problemApi'
 import Topbar from './Topbar'
 
 vi.mock('../../api/videoApi', () => ({ videoApi: { search: vi.fn() } }))
+vi.mock('../../api/problemApi', () => ({ problemApi: { browse: vi.fn() } }))
+vi.mock('../MathText', () => ({ default: ({ text }) => <span>{text}</span> }))
 vi.mock('../notification/NotificationBell', () => ({ default: () => null }))
 vi.mock('./UserMenu', () => ({ default: () => null }))
 
@@ -24,9 +27,22 @@ function show() {
 beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.setState({ user: { id: 1, role: 'STUDENT' }, isAuthenticated: true })
+  problemApi.browse.mockResolvedValue({ content: [], last: true })
 })
 
 describe('lesson suggestions', () => {
+  it('shows matching problems as the user types', async () => {
+    problemApi.browse.mockResolvedValue({ content: [{ id: 21, questionText: 'Find the fraction' }], last: true })
+    const user = userEvent.setup()
+    show()
+    const input = screen.getByLabelText('Search videos')
+    await user.click(input)
+    await user.click(screen.getByRole('button', { name: 'Problems' }))
+    await user.type(input, 'fraction')
+    const link = await screen.findByRole('link', { name: /Find the fraction/ })
+    expect(problemApi.browse).toHaveBeenCalledWith({ keyword: 'fraction', page: 0, size: 5 })
+    expect(link).toHaveAttribute('href', '/problems/21')
+  })
   it('searches the problem catalog after choosing problems', async () => {
     const user = userEvent.setup()
     show()
