@@ -18,13 +18,13 @@ function LessonThumbnail({ path }) {
   </span>
 }
 
-function LessonSuggestions({ open, current, loading, error, data }) {
+function LessonSuggestions({ open, current, loading, error, data, onSelect }) {
   if (!open) return null
   return <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl" aria-live="polite">
     {!current || loading ? <p className="px-3 py-2 text-sm text-chalk-400">Searching lessons…</p> : error ?
       <p className="px-3 py-2 text-sm text-chalk-400">Could not load suggestions. Press Enter to search.</p> :
       data?.content?.length ? <ul className="space-y-1">{data.content.map((video) => <li key={video.id}>
-        <Link to={`/videos/${video.id}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-chalk-100 hover:bg-space-700 focus:bg-space-700 focus:outline-none">
+        <Link to={`/videos/${video.id}`} onClick={onSelect} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-chalk-100 hover:bg-space-700 focus:bg-space-700 focus:outline-none">
           <LessonThumbnail path={video.thumbnailPath} />
           <span className="min-w-0"><span className="block truncate font-medium">{video.title}</span>{video.categoryName && <span className="block truncate text-chalk-400">{video.categoryName}</span>}</span>
         </Link>
@@ -33,13 +33,13 @@ function LessonSuggestions({ open, current, loading, error, data }) {
   </div>
 }
 
-function ProblemSuggestions({ open, current, loading, error, data }) {
+function ProblemSuggestions({ open, current, loading, error, data, onSelect }) {
   if (!open) return null
   return <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl" aria-live="polite">
     {!current || loading ? <p className="px-3 py-2 text-sm text-chalk-400">Searching problems…</p> : error ?
       <p className="px-3 py-2 text-sm text-chalk-400">Could not load suggestions. Press Enter to search.</p> :
       data?.content?.length ? <ul className="space-y-1">{data.content.map((problem) => <li key={problem.id}>
-        <Link to={`/problems/${problem.id}`} className="block rounded-lg px-3 py-2.5 text-sm text-chalk-100 hover:bg-space-700 focus:bg-space-700 focus:outline-none">
+        <Link to={`/problems/${problem.id}`} onClick={onSelect} className="block rounded-lg px-3 py-2.5 text-sm text-chalk-100 hover:bg-space-700 focus:bg-space-700 focus:outline-none">
           <span className="block text-xs text-chalk-400">Problem #{problem.id}</span>
           <Suspense fallback={<span>{problem.questionText || 'Image question'}</span>}><MathText text={problem.questionText || 'Image question'} /></Suspense>
         </Link>
@@ -86,12 +86,13 @@ function SearchBox({ mobile = false, onClose }) {
     onClose?.()
   }
   const choose = (next) => { setMode(next); setActive(true); input.current?.focus() }
+  const closeResults = () => { setActive(false); onClose?.() }
   return <form role="search" onSubmit={submit} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setActive(false) }}
     onKeyDown={(event) => { if (event.key === 'Escape') setActive(false) }} className="relative w-full">
     <div className="flex min-w-0 items-center gap-1 rounded-xl border border-space-500 bg-space-800 px-2 focus-within:border-plasma-500">
       <Search size={18} className="shrink-0 text-chalk-500" />
       {mode && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-space-600 px-2 py-1 text-sm text-chalk-100">
-        /{mode === 'video' ? 'video' : 'problems'}
+        {mode === 'video' ? 'Videos' : 'Problems'}
         <button type="button" aria-label={`Remove ${mode === 'video' ? 'videos' : 'problems'} filter`} onClick={() => { setMode(''); setActive(true); input.current?.focus() }} className="p-1"><X size={14} /></button>
       </span>}
       <input ref={input} value={q} onChange={(event) => { setQ(event.target.value); setActive(true) }} onFocus={() => setActive(true)}
@@ -105,8 +106,8 @@ function SearchBox({ mobile = false, onClose }) {
       <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-space-700" onClick={() => choose('video')}>Videos</button>
       <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-space-700" onClick={() => choose('problems')}>Problems</button>
     </div>}
-    <LessonSuggestions open={active && !!term && mode !== 'problems'} current={current} loading={suggestions.isLoading} error={suggestions.isError} data={current ? suggestions.data : null} />
-    <ProblemSuggestions open={active && !!term && mode === 'problems'} current={current} loading={problemSuggestions.isLoading} error={problemSuggestions.isError} data={current ? problemSuggestions.data : null} />
+    <LessonSuggestions open={active && !!term && mode !== 'problems'} current={current} loading={suggestions.isLoading} error={suggestions.isError} data={current ? suggestions.data : null} onSelect={closeResults} />
+    <ProblemSuggestions open={active && !!term && mode === 'problems'} current={current} loading={problemSuggestions.isLoading} error={problemSuggestions.isError} data={current ? problemSuggestions.data : null} onSelect={closeResults} />
   </form>
 }
 

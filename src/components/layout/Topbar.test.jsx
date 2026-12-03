@@ -42,6 +42,10 @@ describe('lesson suggestions', () => {
     const link = await screen.findByRole('link', { name: /Find the fraction/ })
     expect(problemApi.browse).toHaveBeenCalledWith({ keyword: 'fraction', page: 0, size: 5 })
     expect(link).toHaveAttribute('href', '/problems/21')
+    await user.click(link)
+    expect(screen.getByTestId('location')).toHaveTextContent('/problems/21')
+    expect(screen.queryByRole('button', { name: 'Videos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Problems' })).not.toBeInTheDocument()
   })
   it('searches the problem catalog after choosing problems', async () => {
     const user = userEvent.setup()
@@ -62,9 +66,9 @@ describe('lesson suggestions', () => {
     const input = screen.getByLabelText('Search videos')
     await user.click(input)
     await user.click(screen.getByRole('button', { name: 'Videos' }))
-    expect(screen.getByText('/video')).toBeInTheDocument()
+    expect(screen.getByText('Videos')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove videos filter' }))
-    expect(screen.queryByText('/video')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove videos filter' })).not.toBeInTheDocument()
     expect(input).toHaveValue('')
   })
 
@@ -77,6 +81,17 @@ describe('lesson suggestions', () => {
     const submitButtons = screen.getAllByRole('button', { name: 'Submit search' })
     await user.click(submitButtons[submitButtons.length - 1])
     expect(screen.getByTestId('location')).toHaveTextContent('/problems?q=algebra')
+  })
+  it('closes mobile search after opening a problem suggestion', async () => {
+    problemApi.browse.mockResolvedValue({ content: [{ id: 21, questionText: 'Find the fraction' }], last: true })
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(screen.getByRole('button', { name: 'Problems' }))
+    await user.type(screen.getByLabelText('Search videos on mobile'), 'fraction')
+    await user.click(await screen.findByRole('link', { name: /Find the fraction/ }))
+    expect(screen.queryByLabelText('Search videos on mobile')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Problems' })).not.toBeInTheDocument()
   })
   it('updates suggestions as the user types and opens the chosen lesson', async () => {
     videoApi.search.mockImplementation(async (keyword) => ({ data: { data: { content: keyword === 'M' ? [
@@ -96,6 +111,7 @@ describe('lesson suggestions', () => {
     await user.click(lesson)
     expect(screen.getByTestId('location')).toHaveTextContent('/videos/5')
     expect(screen.queryByText('Mixed numbers')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Problems' })).not.toBeInTheDocument()
   })
 
   it('keeps full search on Enter and supports mobile suggestions', async () => {
