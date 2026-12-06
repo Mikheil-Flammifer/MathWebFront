@@ -93,14 +93,14 @@ function SearchBox({ mobile = false, onClose }) {
       <Search size={18} className="shrink-0 text-chalk-500" />
       {mode && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-space-600 px-2 py-1 text-sm text-chalk-100">
         {mode === 'video' ? 'Videos' : 'Problems'}
-        <button type="button" aria-label={`Remove ${mode === 'video' ? 'videos' : 'problems'} filter`} onClick={() => { setMode(''); setActive(true); input.current?.focus() }} className="p-1"><X size={14} /></button>
+        <button type="button" aria-label={`Remove ${mode === 'video' ? 'videos' : 'problems'} filter`} onClick={() => { setMode(''); setActive(true); input.current?.focus() }} className="p-1 touch-target"><X size={14} /></button>
       </span>}
       <input ref={input} value={q} onChange={(event) => { setQ(event.target.value); setActive(true) }} onFocus={() => setActive(true)}
         onKeyDown={(event) => { if (event.key === 'Backspace' && !q && mode) { event.preventDefault(); setMode('') } }}
-        placeholder="Search..." aria-label={mobile ? 'Search videos on mobile' : 'Search videos'} autoFocus={mobile}
+        placeholder="Search..." aria-label={mobile ? 'Search videos and problems on mobile' : 'Search videos and problems'} autoFocus={mobile}
         className="min-w-0 flex-1 bg-transparent py-3 text-base text-chalk-50 outline-none placeholder:text-chalk-500" />
-      <button type="submit" aria-label="Submit search" className="shrink-0 rounded-lg p-2 text-plasma-300 hover:bg-space-700"><Search size={20} /></button>
-      {mobile && <button type="button" aria-label="Close search" onClick={onClose} className="shrink-0 rounded-lg p-2 text-chalk-400"><X size={20} /></button>}
+      <button type="submit" aria-label="Submit search" className="shrink-0 rounded-lg p-2 touch-target text-plasma-300 hover:bg-space-700"><Search size={20} /></button>
+      {mobile && <button type="button" aria-label="Close search" onClick={onClose} className="shrink-0 rounded-lg p-2 touch-target text-chalk-300"><X size={20} /></button>}
     </div>
     {active && !mode && !term && <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-space-500 bg-space-800 p-2 shadow-xl">
       <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-space-700" onClick={() => choose('video')}>Videos</button>
@@ -116,7 +116,7 @@ export default function Topbar({ onMobileMenuClick }) {
   const location = useLocation()
   useEffect(() => setSearchOpen(false), [location.pathname, location.search])
   return <header className="sticky top-0 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] glass border-b border-space-500 flex items-center gap-4 px-4 sm:px-6 lg:px-8 safe-area-inset-top">
-    <button onClick={onMobileMenuClick} className="lg:hidden p-2 rounded-lg hover:bg-space-600" aria-label="Open menu"><Menu size={24} /></button>
+    <button onClick={onMobileMenuClick} className="lg:hidden p-2 rounded-lg hover:bg-space-600 touch-target" aria-label="Open menu"><Menu size={24} /></button>
     <div className="hidden sm:block flex-1 max-w-xl"><SearchBox /></div>
     <button onClick={() => setSearchOpen(!searchOpen)} className="sm:hidden p-2 rounded-lg touch-target" aria-label="Search"><Search size={22} /></button>
     <div className="ml-auto flex items-center gap-1.5"><NotificationBell /><UserMenu /></div>

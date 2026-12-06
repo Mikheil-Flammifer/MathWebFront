@@ -227,6 +227,10 @@
            focus:outline-none focus:border-plasma-500
            transition-all duration-200;
   }
+  .input-field:focus-visible {
+    outline: 2px solid var(--color-plasma-300);
+    outline-offset: 2px;
+  }
   .input-field:focus {
     box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
   }
@@ -492,4 +496,12 @@
 
 @media (max-width: 640px) {
   input, select, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

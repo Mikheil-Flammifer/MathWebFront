@@ -18,7 +18,7 @@ export default function MobileNav() {
               to={to}
               className={({ isActive }) =>
                 `relative flex flex-col items-center gap-0.5 py-3 text-[10px] font-medium transition-colors touch-target no-zoom ${
-                  isActive ? 'text-plasma-300' : 'text-chalk-500 hover:text-chalk-200'
+                  isActive ? 'text-plasma-300' : 'text-chalk-300 hover:text-chalk-100'
                 }`
               }
             >
