@@ -27,25 +27,3 @@ URLs stored in data may still point to the old origin.
 
 Cloudflare request-body limits may be smaller than the backend's 500 MB upload
 limit. Check the active Cloudflare plan before relying on large video uploads.
-
-## Authenticated origin rollout
-
-Generate a random 32-byte secret encoded as 64 lowercase hexadecimal characters.
-Store it as the Worker secret `WORKER_ORIGIN_SECRET` using Cloudflare secret
-management, and set the same value as Render's `APP_WORKER_ORIGIN_SECRET`.
-Never commit the value, use a build-time `VITE_*` variable, or put it in logs.
-
-First deploy the Worker with the secret configured. It fails closed with HTTP
-503 if the secret or Cloudflare visitor IP is unavailable. After checking Worker
-requests, set Render's `APP_WORKER_ORIGIN_ENABLED=true` and
-`SERVER_FORWARD_HEADERS_STRATEGY=none` and redeploy the backend. The backend
-refuses startup if the secret or forwarding strategy is invalid. Once enabled,
-direct requests are denied except POST `/api/paddle/webhook` (verified by the
-existing Paddle signature validation) and GET health endpoints. Confirm webhook
-delivery and health checks before and after rollout.
-
-Verify the deployed path using two independent client networks, direct requests
-without the secret, and forged forwarding and `X-Mathable-Client-IP` headers.
-Check login, registration, password reset, checkout, media ranges and streaming.
-Rotate the secret using coordinated deployments; changing one service alone
-temporarily interrupts traffic.
