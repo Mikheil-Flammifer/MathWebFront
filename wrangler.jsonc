@@ -3,6 +3,9 @@
   "name": "mathable",
   "main": "src/cloudflare/worker.js",
   "compatibility_date": "2026-11-30",
+  "secrets": {
+    "required": ["WORKER_ORIGIN_SECRET"]
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
