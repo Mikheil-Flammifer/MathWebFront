@@ -38,6 +38,8 @@ function Pagination({ page, setPage, last }) { return <div className="exam-actio
 function CreateExam() {
   const navigate = useNavigate()
   const staff = useAuthStore(s => ['ADMIN', 'TEACHER'].includes(s.user?.role))
+  const [templateCode, setTemplateCode] = useState('')
+  const [templateStudent, setTemplateStudent] = useState('')
   const [form, setForm] = useState({ title: '', studentId: '', track: 'SCHOOL', durationMinutes: 45, questionCount: 12 })
   const [selected, setSelected] = useState([])
   const [page, setPage] = useState(0)
@@ -46,6 +48,7 @@ function CreateExam() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const students = useQuery({ queryKey: ['exam-students', studentPage], queryFn: () => homeworkApi.connections(studentPage), enabled: staff })
+  const templates = useQuery({ queryKey: ['exam-templates'], queryFn: examApi.templates, enabled: staff })
   const problems = useQuery({ queryKey: ['exam-pool', page, keyword], queryFn: () => problemApi.browse({ page, size: 20, keyword }), enabled: staff })
   if (!staff) return <p>Only teachers can assign exams.</p>
   const update = (key, value) => setForm(f => ({ ...f, [key]: value }))
@@ -56,7 +59,25 @@ function CreateExam() {
       navigate(`/exams/${result.exam.id}`)
     } catch (e) { setError(message(e)) } finally { setBusy(false) }
   }
+  async function assignSaved(e) {
+    e.preventDefault(); setError(''); setBusy(true)
+    try { const result = await examApi.assignTemplate(templateCode, Number(templateStudent)); navigate(`/exams/${result.exam.id}`) }
+    catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
   return <><Link to="/exams">← Exams</Link><header className="exam-heading"><div><p className="exam-eyebrow">DESIGN AN ASSESSMENT</p><h1>A clear starting point</h1><p>Create a balanced question pool. Future attempts adapt to this student's earlier evidence.</p></div></header>
+    <form onSubmit={assignSaved} className="exam-card exam-stack"><div><p className="exam-eyebrow">READY TO ASSIGN</p><h2>Exam templates</h2><p>Load the five prepared exams with the SQL seed, then choose one for a connected student.</p></div>
+      {templates.isLoading && <p>Loading templates…</p>}{templates.isError && <p role="alert">{message(templates.error)}</p>}
+      {templates.data?.length === 0 && <p>No templates loaded yet. Run the diagnostic exams SQL after the backend migration.</p>}
+      <label>Exam<select required className="input-field" value={templateCode} onChange={e => setTemplateCode(e.target.value)}><option value="">Choose an exam</option>{templates.data?.map(t => <option key={t.code} value={t.code}>{t.title} · {t.track} · {t.durationMinutes} min</option>)}</select></label>
+      {templateCode && <p>{templates.data?.find(t => t.code === templateCode)?.questionCount} questions from {templates.data?.find(t => t.code === templateCode)?.poolSize} prepared problems · {templates.data?.find(t => t.code === templateCode)?.domains.join(', ')}</p>}
+      <label>Student<select required className="input-field" value={templateStudent} onChange={e => setTemplateStudent(e.target.value)}><option value="">Choose a connected student</option>{students.data?.content.filter(s => s.accepted).map(s => <option key={s.studentId} value={s.studentId}>{s.studentName}</option>)}</select></label>
+      {students.isError && <p role="alert">{message(students.error)}</p>}
+      {students.data?.content.length === 0 && <p>Connect with a student in Homework before assigning an exam.</p>}
+      <Pagination page={studentPage} setPage={setStudentPage} last={!students.data || students.data.last} />
+      <button className="btn-primary" disabled={busy || !templateCode || !templateStudent}>Assign selected exam</button>
+    </form>
+    {error && <p role="alert" className="exam-error">{error}</p>}
+    <h2>Or build a custom exam</h2>
     <form onSubmit={save} className="exam-stack"><section className="exam-card exam-form-grid"><label>Exam title<input required maxLength={200} className="input-field" value={form.title} onChange={e => update('title', e.target.value)} /></label>
       <label>Student<select required className="input-field" value={form.studentId} onChange={e => update('studentId', e.target.value)}><option value="">Choose a connected student</option>{students.data?.content.filter(s => s.accepted).map(s => <option key={s.studentId} value={s.studentId}>{s.studentName}</option>)}</select></label>
       <label>Preparation track<select className="input-field" value={form.track} onChange={e => update('track', e.target.value)}><option value="SCHOOL">School mathematics</option><option value="OLYMPIAD">Olympiad preparation</option></select></label>

@@ -3,6 +3,8 @@ const data = r => r.data.data
 export const examApi = {
   list: page => api.get('/api/exams', { params: { page } }).then(data),
   create: body => api.post('/api/exams', body).then(data),
+  templates: () => api.get('/api/exams/templates').then(data),
+  assignTemplate: (code, studentId) => api.post(`/api/exams/templates/${encodeURIComponent(code)}/assign`, { studentId }).then(data),
   get: id => api.get(`/api/exams/${id}`).then(data),
   history: id => api.get(`/api/exams/${id}/history`).then(data),
   start: id => api.post(`/api/exams/${id}/start`).then(data),
