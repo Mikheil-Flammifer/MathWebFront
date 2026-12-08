@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clock, Target, TrendingUp, ShieldCheck, Plus } from 'lucide-react'
 import { examApi } from '../../api/examApi'
@@ -19,15 +19,22 @@ export default function ExamsPage() {
   const { id } = useParams()
   return <div className="exams">{id === 'new' ? <CreateExam /> : id ? <ExamDetail key={id} id={id} /> : <ExamList />}</div>
 }
-function ExamList() {
+export function ExamList() {
   const staff = useAuthStore(s => ['ADMIN', 'TEACHER'].includes(s.user?.role))
   const [page, setPage] = useState(0)
   const query = useQuery({ queryKey: ['exams', page], queryFn: () => examApi.list(page) })
+  const templates = useQuery({ queryKey: ['exam-templates'], queryFn: examApi.templates, enabled: staff })
   return <><header className="exam-heading"><div><p className="exam-eyebrow">LEARNING, MEASURED</p><h1>Exams & insights</h1><p>Understand your starting point. See what changes with practice.</p></div>{staff && <Link className="btn-primary" to="/exams/new"><Plus size={18} /> Assign exam</Link>}</header>
     <div className="exam-feature-grid"><Feature icon={Target} title="Find your starting point" text="Topic and skill diagnostics reveal where to focus." /><Feature icon={TrendingUp} title="Follow your growth" text="Compare evidence from school or olympiad assessments." /><Feature icon={ShieldCheck} title="A focused exam room" text="Timed, fullscreen attempts with teacher-controlled retakes." /></div>
+    {staff && <section aria-label="Prepared exams"><div className="exam-heading"><div><p className="exam-eyebrow">READY TO USE</p><h2>Prepared exams</h2><p>These are available to assign. Students see an exam after you assign it to them.</p></div></div>
+      {templates.isLoading && <p>Loading prepared exams…</p>}
+      {templates.isError && <p role="alert">Could not load prepared exams. Check that the latest backend is running, then refresh. {message(templates.error)}</p>}
+      {templates.data?.length === 0 && <div className="exam-card"><h3>No prepared exams loaded</h3><p>Run the latest diagnostic-exams-seed.sql to load the five templates.</p></div>}
+      <div className="exam-topic-grid">{templates.data?.map(t => <article className="exam-card" key={t.code}><p className="exam-eyebrow">{t.track}</p><h3>{t.title}</h3><p>{t.domains.join(' · ')}</p><p>{t.questionCount} questions · {t.durationMinutes} minutes · {t.poolSize} in pool</p><Link className="btn-primary" to={`/exams/new?template=${encodeURIComponent(t.code)}`}>Assign to student</Link></article>)}</div>
+    </section>}
     <h2>{staff ? 'Assigned assessments' : 'Your assessments'}</h2>
     {query.isLoading && <p>Loading exams…</p>}{query.isError && <p role="alert">{message(query.error)}</p>}
-    {query.data?.content.length === 0 && <div className="exam-card"><h3>No exams yet</h3><p>{staff ? 'Connect with a student in Homework, prepare private problems, then assign an exam.' : 'Your teacher will assign your first diagnostic assessment here.'}</p>{staff && <Link to="/homework">Manage student connections →</Link>}</div>}
+    {query.data?.content.length === 0 && <div className="exam-card"><h3>{staff ? 'No exams assigned yet' : 'No exams yet'}</h3><p>{staff ? 'Choose a prepared exam above and assign it to a student who accepted your Homework connection.' : 'Your teacher will assign your first diagnostic assessment here.'}</p>{staff && <Link to="/homework">Manage student connections →</Link>}</div>}
     <div className="exam-list">{query.data?.content.map(e => <Link className="exam-card exam-list-card" key={e.id} to={`/exams/${e.id}`}><div><span className="exam-tag">{e.track}</span><h3>{e.title}</h3>{staff && <p>{e.studentName}</p>}</div><span><Clock size={16} /> {e.durationMinutes} min · {e.questionCount} questions →</span></Link>)}</div>
     <Pagination page={page} setPage={setPage} last={!query.data || query.data.last} />
   </>
@@ -37,8 +44,9 @@ function Pagination({ page, setPage, last }) { return <div className="exam-actio
 
 function CreateExam() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const staff = useAuthStore(s => ['ADMIN', 'TEACHER'].includes(s.user?.role))
-  const [templateCode, setTemplateCode] = useState('')
+  const [templateCode, setTemplateCode] = useState(() => searchParams.get('template') || '')
   const [templateStudent, setTemplateStudent] = useState('')
   const [form, setForm] = useState({ title: '', studentId: '', track: 'SCHOOL', durationMinutes: 45, questionCount: 12 })
   const [selected, setSelected] = useState([])
