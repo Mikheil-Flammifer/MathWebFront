@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Clock, Target, TrendingUp, ShieldCheck, Plus } from 'lucide-react'
+import { ChevronRight, ClipboardList, Clock, ListChecks, Plus } from 'lucide-react'
 import { examApi } from '../../api/examApi'
 import { homeworkApi } from '../../api/homeworkApi'
 import { problemApi } from '../../api/problemApi'
@@ -21,25 +21,96 @@ export default function ExamsPage() {
 }
 export function ExamList() {
   const staff = useAuthStore(s => ['ADMIN', 'TEACHER'].includes(s.user?.role))
+  const [params] = useSearchParams()
   const [page, setPage] = useState(0)
-  const query = useQuery({ queryKey: ['exams', page], queryFn: () => examApi.list(page) })
-  const templates = useQuery({ queryKey: ['exam-templates'], queryFn: examApi.templates, enabled: staff })
-  return <><header className="exam-heading"><div><p className="exam-eyebrow">LEARNING, MEASURED</p><h1>Exams & insights</h1><p>Understand your starting point. See what changes with practice.</p></div>{staff && <Link className="btn-primary" to="/exams/new"><Plus size={18} /> Assign exam</Link>}</header>
-    <div className="exam-feature-grid"><Feature icon={Target} title="Find your starting point" text="Topic and skill diagnostics reveal where to focus." /><Feature icon={TrendingUp} title="Follow your growth" text="Compare evidence from school or olympiad assessments." /><Feature icon={ShieldCheck} title="A focused exam room" text="Timed, fullscreen attempts with teacher-controlled retakes." /></div>
-    {staff && <section aria-label="Prepared exams"><div className="exam-heading"><div><p className="exam-eyebrow">READY TO USE</p><h2>Prepared exams</h2><p>These are available to assign. Students see an exam after you assign it to them.</p></div></div>
-      {templates.isLoading && <p>Loading prepared exams…</p>}
-      {templates.isError && <p role="alert">Could not load prepared exams. Check that the latest backend is running, then refresh. {message(templates.error)}</p>}
-      {templates.data?.length === 0 && <div className="exam-card"><h3>No prepared exams loaded</h3><p>Run the latest diagnostic-exams-seed.sql to load the five templates.</p></div>}
-      <div className="exam-topic-grid">{templates.data?.map(t => <article className="exam-card" key={t.code}><p className="exam-eyebrow">{t.track}</p><h3>{t.title}</h3><p>{t.domains.join(' · ')}</p><p>{t.questionCount} questions · {t.durationMinutes} minutes · {t.poolSize} in pool</p><Link className="btn-primary" to={`/exams/new?template=${encodeURIComponent(t.code)}`}>Assign to student</Link></article>)}</div>
+  const showTemplates = staff && params.get('view') === 'templates'
+  const query = useQuery({ queryKey: ['exams', page], queryFn: () => examApi.list(page), enabled: !showTemplates, staleTime: 0 })
+  const templates = useQuery({ queryKey: ['exam-templates'], queryFn: examApi.templates, enabled: showTemplates })
+  const exams = query.data?.content ?? []
+  const visibleExams = staff ? exams : [...exams].sort((a, b) => Number(canTake(b)) - Number(canTake(a)))
+
+  return <div className="exam-index">
+    <header className="exam-index-header">
+      <h1>Exams</h1>
+      {staff && <Link className="btn-primary touch-target" to="/exams/new"><Plus size={18} aria-hidden="true" /> Assign exam</Link>}
+    </header>
+
+    {staff && <nav className="exam-index-tabs" aria-label="Exam views">
+      <Link to="/exams" aria-current={!showTemplates ? 'page' : undefined}>Assigned exams</Link>
+      <Link to="/exams?view=templates" aria-current={showTemplates ? 'page' : undefined}>Templates</Link>
+    </nav>}
+
+    {showTemplates ? <section aria-label="Exam templates">
+      {templates.isLoading && <p role="status">Loading templates…</p>}
+      {templates.isError && <p role="alert">{message(templates.error)}</p>}
+      {templates.data?.length === 0 && <div className="exam-card exam-index-empty"><h3>No exam templates available</h3><Link to="/exams/new">Create a custom exam</Link></div>}
+      <div className="exam-template-grid">{templates.data?.map(template => <article className="exam-card exam-template-card" key={template.code}>
+        <h3>{template.title}</h3>
+        <ExamMetadata exam={template} />
+        <p>{template.domains.join(' · ')}</p>
+        <Link className="btn-secondary touch-target exam-index-action" to={`/exams/new?template=${encodeURIComponent(template.code)}`}>Assign to student</Link>
+      </article>)}</div>
+    </section> : <section aria-label={staff ? 'Assigned exams' : undefined} aria-labelledby={staff ? undefined : 'exam-assessments-heading'}>
+      {!staff && <h2 id="exam-assessments-heading">Your assessments</h2>}
+      {query.isLoading && <p role="status">Loading exams…</p>}
+      {query.isError && <p role="alert">{message(query.error)}</p>}
+      {query.isSuccess && !exams.length && <div className="exam-card exam-index-empty">
+        <ClipboardList size={24} aria-hidden="true" />
+        <h3>{staff ? 'No exams assigned yet' : 'No exams yet'}</h3>
+        <p>{staff ? 'Choose a template or build a custom exam for a connected student.' : 'Your teacher will assign your first assessment here.'}</p>
+        {staff && <Link to="/exams?view=templates">Browse templates</Link>}
+      </div>}
+      <div className="exam-index-list">{visibleExams.map(exam => <ExamListCard key={exam.id} exam={exam} staff={staff} />)}</div>
+      {query.data && (page > 0 || !query.data.last) && <Pagination page={page} setPage={setPage} last={query.data.last} />}
     </section>}
-    <h2>{staff ? 'Assigned assessments' : 'Your assessments'}</h2>
-    {query.isLoading && <p>Loading exams…</p>}{query.isError && <p role="alert">{message(query.error)}</p>}
-    {query.data?.content.length === 0 && <div className="exam-card"><h3>{staff ? 'No exams assigned yet' : 'No exams yet'}</h3><p>{staff ? 'Choose a prepared exam above and assign it to a student who accepted your Homework connection.' : 'Your teacher will assign your first diagnostic assessment here.'}</p>{staff && <Link to="/homework">Manage student connections →</Link>}</div>}
-    <div className="exam-list">{query.data?.content.map(e => <Link className="exam-card exam-list-card" key={e.id} to={`/exams/${e.id}`}><div><span className="exam-tag">{e.track}</span><h3>{e.title}</h3>{staff && <p>{e.studentName}</p>}</div><span><Clock size={16} /> {e.durationMinutes} min · {e.questionCount} questions →</span></Link>)}</div>
-    <Pagination page={page} setPage={setPage} last={!query.data || query.data.last} />
-  </>
+
+    {!staff && <details className="exam-index-help">
+      <summary>How exams work</summary>
+      <p>Your teacher assigns timed, fullscreen assessments and can allow retakes. After each attempt, you can review your results and see which topics to practice.</p>
+    </details>}
+  </div>
 }
-function Feature({ icon: Icon, title, text }) { return <div className="exam-card"><Icon className="exam-accent" size={24} /><h3>{title}</h3><p>{text}</p></div> }
+
+const assessmentStatuses = {
+  READY: 'Ready',
+  RETAKE_AVAILABLE: 'Retake available',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+  INTERRUPTED: 'Interrupted',
+}
+
+function canTake(exam) {
+  return exam.status === 'READY' || exam.status === 'RETAKE_AVAILABLE'
+}
+
+function ExamMetadata({ exam }) {
+  const track = exam.track === 'SCHOOL' ? 'School math' : exam.track === 'OLYMPIAD' ? 'Olympiad' : null
+  return <ul className="exam-index-metadata" aria-label="Exam details">
+    {track && <li>{track}</li>}
+    <li><Clock size={15} aria-hidden="true" /> {exam.durationMinutes} min</li>
+    <li><ListChecks size={16} aria-hidden="true" /> {exam.questionCount} questions</li>
+  </ul>
+}
+
+function ExamListCard({ exam, staff }) {
+  const status = assessmentStatuses[exam.status]
+  const action = ['COMPLETED', 'INTERRUPTED'].includes(exam.status) ? 'View results' : 'View exam'
+
+  return <article className="exam-card exam-index-card">
+    <div>
+      <div className="exam-index-card-title">
+        <h3>{exam.title}</h3>
+        {status && <span className="exam-index-status" data-ready={canTake(exam)}>{status}</span>}
+      </div>
+      {staff && exam.studentName && <p className="exam-index-student">{exam.studentName}</p>}
+      <ExamMetadata exam={exam} />
+    </div>
+    <Link className="btn-secondary touch-target exam-index-action" to={`/exams/${exam.id}`} aria-label={`${action}: ${exam.title}`}>
+      {action} <ChevronRight size={16} aria-hidden="true" />
+    </Link>
+  </article>
+}
+
 function Pagination({ page, setPage, last }) { return <div className="exam-actions"><button type="button" className="btn-secondary" disabled={!page} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1}</span><button type="button" className="btn-secondary" disabled={last} onClick={() => setPage(page + 1)}>Next</button></div> }
 
 function CreateExam() {

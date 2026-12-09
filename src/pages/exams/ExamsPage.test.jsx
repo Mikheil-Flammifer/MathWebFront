@@ -18,9 +18,29 @@ describe('exam room', () => {
     examApi.templates.mockResolvedValue([{ code: 'foundation', title: 'Foundations: starting point', track: 'SCHOOL', questionCount: 12, durationMinutes: 55, poolSize: 15, domains: ['arithmetic', 'algebra', 'geometry'] }])
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MemoryRouter><ExamList /></MemoryRouter></QueryClientProvider>)
+    expect(await screen.findByText('No exams assigned yet')).toBeInTheDocument()
+    expect(screen.queryByText('Page 1')).not.toBeInTheDocument()
+    expect(examApi.templates).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('link', { name: 'Templates' }))
     expect(await screen.findByText('Foundations: starting point')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Assign to student' })).toHaveAttribute('href', '/exams/new?template=foundation')
-    expect(screen.getByText('No exams assigned yet')).toBeInTheDocument()
+    expect(screen.queryByText('No exams assigned yet')).not.toBeInTheDocument()
+    useAuthStore.setState({ user: null })
+  })
+  it('shows available exams before completed ones and links to the results', async () => {
+    useAuthStore.setState({ user: { role: 'STUDENT' } })
+    const metadata = { track: 'SCHOOL', questionCount: 10, durationMinutes: 30 }
+    examApi.list.mockResolvedValue({ content: [
+      { ...metadata, id: 1, title: 'Completed diagnostic', status: 'COMPLETED' },
+      { ...metadata, id: 2, title: 'Next diagnostic', status: 'READY' },
+    ], last: true })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter><ExamList /></MemoryRouter></QueryClientProvider>)
+
+    expect((await screen.findAllByRole('heading', { level: 3 })).map(heading => heading.textContent))
+      .toEqual(['Next diagnostic', 'Completed diagnostic'])
+    expect(screen.getByRole('link', { name: 'View results: Completed diagnostic' })).toHaveAttribute('href', '/exams/1')
+    expect(screen.queryByText('Page 1')).not.toBeInTheDocument()
     useAuthStore.setState({ user: null })
   })
   it('ends the exam on fullscreen exit', async () => {

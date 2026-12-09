@@ -66,7 +66,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }) {
               key={to}
               to={to}
               onClick={onMobileClose}
-              className={`${linkClass({ isActive: false })} touch-target no-zoom`}
+              className={(state) => `${linkClass(state)} touch-target no-zoom`}
             >
               <Icon size={18} />
               {label}
