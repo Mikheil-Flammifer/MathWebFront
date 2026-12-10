@@ -16,7 +16,7 @@ describe('Cloudflare proxy', () => {
     })
     const result = await worker.fetch(request, env)
     const [forwarded] = fetchMock.mock.calls[0]
-    expect(forwarded.url).toBe('https://mathable-49v6.onrender.com/api/auth/login?source=web')
+    expect(forwarded.url).toBe('https://mathable.synteq.app/api/auth/login?source=web')
     expect(forwarded.method).toBe('POST')
     expect(forwarded.headers.get('cookie')).toBe('existing=value')
     expect(forwarded.headers.get('X-Mathable-Client-IP')).toBe('198.51.100.1')
@@ -33,7 +33,7 @@ describe('Cloudflare proxy', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 206 }))
     vi.stubGlobal('fetch', fetchMock)
     await worker.fetch(new Request('https://mathable.mikheilsimo.workers.dev/uploads/images/a.png', { headers: { range: 'bytes=0-100', 'CF-Connecting-IP': '198.51.100.1' } }), env)
-    expect(fetchMock.mock.calls[0][0].url).toBe('https://mathable-49v6.onrender.com/uploads/images/a.png')
+    expect(fetchMock.mock.calls[0][0].url).toBe('https://mathable.synteq.app/uploads/images/a.png')
     expect(fetchMock.mock.calls[0][0].headers.get('range')).toBe('bytes=0-100')
   })
 

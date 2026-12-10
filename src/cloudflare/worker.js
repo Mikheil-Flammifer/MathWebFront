@@ -1,4 +1,4 @@
-﻿const BACKEND_ORIGIN = 'https://mathable-49v6.onrender.com'
+﻿const BACKEND_ORIGIN = 'https://mathable.synteq.app'
 
 export default {
   async fetch(request, env) {
