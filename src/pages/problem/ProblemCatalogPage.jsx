@@ -11,7 +11,7 @@ import useAuthStore from '../../store/authStore'
 import { DIFFICULTY_LEVELS } from '../../utils/constants'
 
 const PAGE_SIZE = 12
-const TYPES = { MULTIPLE_CHOICE: 'Multiple choice', OPEN_ANSWER: 'Open answer', NUMERIC: 'Numeric' }
+const TYPES = { MULTIPLE_CHOICE: 'Multiple choice', OPEN_ANSWER: 'Open answer', NUMERIC: 'Numeric', EXPRESSION: 'Algebraic expression' }
 const SORTS = {
   'difficulty-asc': ['difficulty', false], 'difficulty-desc': ['difficulty', true],
   'category-asc': ['category', false], 'category-desc': ['category', true],

@@ -127,3 +127,20 @@ it('saves one category and multiple subcategories for a standalone problem', asy
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(onSubmit.mock.calls[0][0]).toMatchObject({ questId: null, categoryIds: [1, 2, 3] })
 })
+
+it('saves an algebraic expression as the correct answer', async () => {
+  const { user, onSubmit } = renderForm(baseInitial)
+  await clickNext(user)
+  await clickNext(user)
+  await user.click(screen.getByRole('button', { name: /algebraic expression/i }))
+  const answer = screen.getByLabelText('Correct answer')
+  await user.clear(answer)
+  await user.type(answer, 'a^2*b + b^2*(1/a + a)')
+  await clickNext(user)
+  await clickNext(user)
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({
+    problemType: 'EXPRESSION',
+    correctAnswer: 'a^2*b + b^2*(1/a + a)',
+  })
+})

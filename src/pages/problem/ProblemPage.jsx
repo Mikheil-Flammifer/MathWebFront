@@ -324,7 +324,9 @@ function ProblemView({ id }) {
         ) : (
           <input
             className="input-field w-full"
-            placeholder="Your answer"
+            aria-label="Your answer"
+            placeholder={data.problemType === 'EXPRESSION' ? 'Enter an expression, e.g. 2*x^2 + 1' : 'Your answer'}
+            maxLength={200}
             value={openAnswer}
             disabled={showSolution}
             onChange={(e) => setOpenAnswer(e.target.value)}
