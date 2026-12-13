@@ -7,6 +7,7 @@ import { homeworkApi } from '../../api/homeworkApi'
 import { problemApi } from '../../api/problemApi'
 import useAuthStore from '../../store/authStore'
 import MathText from '../../components/MathText'
+import ExpressionInput from '../../components/ExpressionInput'
 import { getAssetUrl } from '../../utils/helpers'
 import { parseApiError } from '../../utils/parseApiError'
 import './exams.css'
@@ -233,6 +234,8 @@ export function ExamRoom({ id, detail, token, onFinish }) {
   const endRef = useRef(null)
   const clockOffset = useRef(Date.parse(detail.serverNow) - Date.now())
   const q = attempt.questions[index]
+  function updateText(text) { setAnswers(old => ({ ...old, [q.id]: { text, selectedOptionId: null } })) }
+  function saveText(e) { save(q.id, { text: e.target.value, selectedOptionId: null }) }
   function inspect(next) { const latest = next.attempts[0]; if (latest.status !== 'ACTIVE') { closing.current = true; onFinish(next) } else setAttempt(latest) }
   function save(question, answer) {
     setAnswers(old => ({ ...old, [question]: answer })); setSaveStatus('Saving…')
@@ -276,7 +279,9 @@ export function ExamRoom({ id, detail, token, onFinish }) {
   return <div className="exam-room-inner"><header className="exam-room-header"><div><p className="exam-eyebrow">FOCUS SESSION</p><h2>{detail.exam.title}</h2></div><div role="timer" className={remaining < 300 ? 'exam-timer exam-error' : 'exam-timer'}><Clock size={20} />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</div></header>
     {error && <p role="alert" className="exam-error">{error}</p>}<div className="exam-room-body"><nav aria-label="Questions" className="exam-question-nav">{attempt.questions.map((item, i) => <button key={item.id} aria-label={`Question ${i + 1}`} aria-current={i === index ? 'step' : undefined} className={i === index ? 'selected' : answers[item.id]?.selectedOptionId || answers[item.id]?.text ? 'answered' : ''} onClick={() => setIndex(i)} disabled={ending}>{i + 1}</button>)}</nav>
     <section className="exam-card exam-question"><p className="exam-eyebrow">QUESTION {index + 1} OF {attempt.questions.length} · {q.domain}</p><MathText text={q.text} />{q.imagePath && <img src={getAssetUrl(q.imagePath)} alt="Question diagram" />}
-      <fieldset disabled={ending}><legend className="sr-only">Your answer</legend>{q.type === 'MULTIPLE_CHOICE' ? q.options.map(o => <label className="exam-option" key={o.id}><input type="radio" name={`answer-${q.id}`} checked={answers[q.id]?.selectedOptionId === o.id} onChange={() => save(q.id, { selectedOptionId: o.id, text: null })} /><MathText text={o.text} />{o.imagePath && <img src={getAssetUrl(o.imagePath)} alt="Answer option diagram" />}</label>) : <label>Your answer<input key={q.id} className="input-field" maxLength={200} autoComplete="off" value={answers[q.id]?.text || ''} onChange={e => setAnswers(old => ({ ...old, [q.id]: { text: e.target.value, selectedOptionId: null } }))} onBlur={e => save(q.id, { text: e.target.value, selectedOptionId: null })} placeholder={q.type === 'NUMERIC' ? 'A number, decimal, or fraction' : 'Enter your answer'} /></label>}</fieldset>
+      <fieldset disabled={ending}><legend className="sr-only">Your answer</legend>{q.type === 'MULTIPLE_CHOICE' ? q.options.map(o => <label className="exam-option" key={o.id}><input type="radio" name={`answer-${q.id}`} checked={answers[q.id]?.selectedOptionId === o.id} onChange={() => save(q.id, { selectedOptionId: o.id, text: null })} /><MathText text={o.text} />{o.imagePath && <img src={getAssetUrl(o.imagePath)} alt="Answer option diagram" />}</label>) : q.type === 'EXPRESSION' ? (
+        <ExpressionInput key={q.id} aria-label="Your answer" value={answers[q.id]?.text || ''} onChange={updateText} onBlur={saveText} disabled={ending} />
+      ) : <label>Your answer<input key={q.id} className="input-field" maxLength={200} autoComplete="off" value={answers[q.id]?.text || ''} onChange={e => updateText(e.target.value)} onBlur={saveText} placeholder={q.type === 'NUMERIC' ? 'A number, decimal, or fraction' : 'Enter your answer'} /></label>}</fieldset>
       <p role="status">{saveStatus}</p><div className="exam-actions"><button className="btn-secondary" disabled={!index || ending} onClick={() => setIndex(index - 1)}>Previous</button><button className="btn-secondary" disabled={index === attempt.questions.length - 1 || ending} onClick={() => setIndex(index + 1)}>Next</button></div>
     </section></div><footer className="exam-room-footer"><span>{Object.values(answers).filter(a => a.selectedOptionId || a.text?.trim()).length} / {attempt.questions.length} answered · No hints during exams</span><button className="btn-primary" disabled={ending} onClick={() => { if (window.confirm('Submit this exam now? Unanswered questions receive zero points.')) end('SUBMITTED') }}>{ending ? 'Ending exam…' : 'Submit exam'}</button></footer></div>
 }

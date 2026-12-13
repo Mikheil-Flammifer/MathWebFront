@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/axios';
 import RichMathInput from '../RichMathInput';
+import ExpressionInput from '../ExpressionInput';
 import ProblemPreview from './ProblemPreview';
 import ImageUploadField from './ImageUploadField';
 import { isAllowedEmbedUrl } from '../../utils/embedUrl';
@@ -525,16 +526,30 @@ export default function ProblemForm({
           {problemType !== 'MULTIPLE_CHOICE' ? (
             <div>
               <label htmlFor="problem-correct-answer" className={labelClass}>Correct answer</label>
-              <input
-                id="problem-correct-answer"
-                className={inputClass}
-                value={correctAnswer}
-                placeholder={problemType === 'EXPRESSION' ? 'a^2*b + b^2*(1/a + a)' : 'For example: 3'}
-                maxLength={problemType === 'EXPRESSION' ? 200 : 500}
-                aria-describedby={problemType === 'EXPRESSION' ? 'expression-format' : undefined}
-                onChange={(e) => setCorrectAnswer(e.target.value)}
-              />
-              {problemType === 'EXPRESSION' && <p id="expression-format" className={helpClass}>Use single-letter variables, * for multiplication, / for division, and ^ for integer powers.</p>}
+              {problemType === 'EXPRESSION' ? (
+                <>
+                  <ExpressionInput
+                    id="problem-correct-answer"
+                    className={inputClass}
+                    value={correctAnswer}
+                    aria-describedby="expression-format"
+                    onChange={setCorrectAnswer}
+                  />
+                  <p id="expression-format" className={helpClass}>
+                    Use single-letter variables. Group fractions and exponents with parentheses, as in x/(y+1) and x^(1/n).
+                    Specify a positive base in the question for variable or fractional powers.
+                  </p>
+                </>
+              ) : (
+                <input
+                  id="problem-correct-answer"
+                  className={inputClass}
+                  value={correctAnswer}
+                  placeholder="For example: 3"
+                  maxLength={500}
+                  onChange={(e) => setCorrectAnswer(e.target.value)}
+                />
+              )}
               {fieldError('correctAnswer')}
               {problemType === 'NUMERIC' && <div className="mt-4"><label className={labelClass}>Answer tolerance (optional)</label><input className={inputClass} type="number" min="0" step="any" value={answerTolerance} onChange={(e) => setAnswerTolerance(e.target.value)} /></div>}
             </div>

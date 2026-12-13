@@ -9,6 +9,7 @@ import { getCategoryTheme } from '../../utils/constants'
 import { isAllowedEmbedUrl } from '../../utils/embedUrl'
 import useAuthStore from '../../store/authStore'
 import MathText from '../../components/MathText'
+import ExpressionInput from '../../components/ExpressionInput'
 
 function fileUrl(path) {
   if (!path) return null
@@ -321,11 +322,21 @@ function ProblemView({ id }) {
               )
             })}
           </div>
+        ) : data.problemType === 'EXPRESSION' ? (
+          <ExpressionInput
+            aria-label="Your answer"
+            value={openAnswer}
+            disabled={showSolution}
+            onChange={setOpenAnswer}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleSubmit()
+            }}
+          />
         ) : (
           <input
             className="input-field w-full"
             aria-label="Your answer"
-            placeholder={data.problemType === 'EXPRESSION' ? 'Enter an expression, e.g. 2*x^2 + 1' : 'Your answer'}
+            placeholder="Your answer"
             maxLength={200}
             value={openAnswer}
             disabled={showSolution}

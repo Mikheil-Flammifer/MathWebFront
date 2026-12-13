@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { homeworkApi } from '../../api/homeworkApi'
 import useAuthStore from '../../store/authStore'
 import MathText from '../../components/MathText'
+import ExpressionInput from '../../components/ExpressionInput'
 import { getAssetUrl } from '../../utils/helpers'
 import { parseApiError } from '../../utils/parseApiError'
 import { dateTime } from './homeworkUtils'
@@ -64,7 +65,18 @@ function Assignment({ detail, user, onUpdate }) {
               {canSubmit ? <input type="radio" name={`question-${question.problemId}`} checked={answers[question.problemId]?.selectedOptionId === option.id} onChange={() => setAnswers((old) => ({ ...old, [question.problemId]: { selectedOptionId: option.id } }))} /> : result?.selectedOptionId === option.id ? <span aria-label="Selected answer">●</span> : <span aria-hidden="true">○</span>}
               <span><MathText text={option.text} />{option.imagePath && <img src={getAssetUrl(option.imagePath)} alt="Answer option" className="max-h-48 max-w-full mt-2 rounded-lg" />}</span>
             </label>)}
-          </fieldset> : canSubmit ? <div><label htmlFor={`answer-${question.problemId}`} className="block text-sm mb-2">Your answer {question.type === 'NUMERIC' && '(number or fraction)'}</label><input id={`answer-${question.problemId}`} className="input-field w-full" maxLength={200} value={answers[question.problemId]?.text || ''} onChange={(e) => setAnswers((old) => ({ ...old, [question.problemId]: { text: e.target.value } }))} /></div> : result && <p>Your answer: <MathText text={result.text} /></p>}
+          </fieldset> : canSubmit ? <div>
+            <label htmlFor={`answer-${question.problemId}`} className="block text-sm mb-2">Your answer {question.type === 'NUMERIC' && '(number or fraction)'}</label>
+            {question.type === 'EXPRESSION' ? (
+              <ExpressionInput
+                id={`answer-${question.problemId}`}
+                value={answers[question.problemId]?.text || ''}
+                onChange={(text) => setAnswers((old) => ({ ...old, [question.problemId]: { text } }))}
+              />
+            ) : (
+              <input id={`answer-${question.problemId}`} className="input-field w-full" maxLength={200} value={answers[question.problemId]?.text || ''} onChange={(e) => setAnswers((old) => ({ ...old, [question.problemId]: { text: e.target.value } }))} />
+            )}
+          </div> : result && <p>Your answer: <MathText text={result.text} /></p>}
           {result && <p className={result.correct ? 'text-emerald-300 font-medium' : 'text-red-300 font-medium'}>{result.correct ? 'Correct' : 'Incorrect'}</p>}
         </section>
       })}

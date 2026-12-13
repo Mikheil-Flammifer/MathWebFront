@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import ProblemPage from './ProblemPage'
@@ -107,6 +108,22 @@ it('shows all categories on a standalone problem', async () => {
   renderPage()
   expect(await screen.findByText('Algebra · Geometry')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /back to problems/i })).toHaveAttribute('href', '/problems')
+})
+
+it('previews and submits a grouped fractional exponent from the power control', async () => {
+  problemApi.getById.mockResolvedValue({ ...baseProblem, problemType: 'EXPRESSION', questId: null })
+  problemApi.submit.mockResolvedValue({ correct: true, attemptsUsed: 1 })
+  const user = userEvent.setup()
+  renderPage()
+  const answer = await screen.findByRole('textbox', { name: 'Your answer' })
+  await user.type(answer, 'x')
+  await user.click(screen.getByRole('button', { name: 'Insert power' }))
+  await user.type(answer, '1/n', { skipClick: true })
+
+  expect(answer).toHaveValue('x^(1/n)')
+  expect(screen.getByRole('group', { name: 'Expression preview' }).querySelector('msup mfrac')).not.toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Submit answer' }))
+  await waitFor(() => expect(problemApi.submit).toHaveBeenCalledWith({ problemId: 1, openAnswer: 'x^(1/n)' }))
 })
 
 it('returns to the problem catalog with the chosen filters', async () => {
