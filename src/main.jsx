@@ -8,6 +8,7 @@ import './index.css'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
 import { checkSecureContext } from './utils/secureContext'
 import { initSentry } from './observability/sentry'
+import CookiePreferences from './components/common/CookiePreferences'
 
 checkSecureContext()
 initSentry()
@@ -64,6 +65,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
         <App />
+        <CookiePreferences />
         <Toaster
           position="top-right"
           toastOptions={{

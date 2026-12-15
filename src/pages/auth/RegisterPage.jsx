@@ -17,12 +17,13 @@ const strengthLabels = ['Weak', 'Fair', 'Good', 'Strong']
 
 export default function RegisterPage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '', ageEligibilityConfirmed: false })
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
 
   const set = (k) => (e) => {
-    setForm((f) => ({ ...f, [k]: e.target.value }))
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+    setForm((f) => ({ ...f, [k]: value }))
     setErrors((er) => ({ ...er, [k]: undefined }))
   }
 
@@ -33,6 +34,7 @@ export default function RegisterPage() {
     if (!/^\S+@\S+\.\S+$/.test(form.email)) er.email = 'Enter a valid email'
     if (form.password.length < 8) er.password = 'At least 8 characters'
     if (form.confirm !== form.password) er.confirm = 'Passwords do not match'
+    if (!form.ageEligibilityConfirmed) er.ageEligibilityConfirmed = 'Confirm your age or parent’s permission to register.'
     setErrors(er)
     return Object.keys(er).length === 0
   }
@@ -48,6 +50,7 @@ export default function RegisterPage() {
         lastName: form.lastName.trim(),
         email,
         password: form.password,
+        ageEligibilityConfirmed: form.ageEligibilityConfirmed,
       })
       sessionStorage.setItem(PENDING_EMAIL_KEY, email)
       toast.success('Account created. Check your email for the code.')
@@ -98,6 +101,16 @@ export default function RegisterPage() {
 
         <FormField id="confirm" label="Confirm password" icon={Lock} type="password" autoComplete="new-password"
           value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
+
+        <div className="space-y-2 text-sm text-chalk-300">
+          <label className="flex items-start gap-2 font-medium">
+            <input type="checkbox" required checked={form.ageEligibilityConfirmed} onChange={set('ageEligibilityConfirmed')}
+              aria-invalid={Boolean(errors.ageEligibilityConfirmed)} aria-describedby="age-notice" className="mt-1 accent-plasma-500" />
+            I am 16+ or have a parent's permission
+          </label>
+          {errors.ageEligibilityConfirmed && <p role="alert" className="text-red-300">{errors.ageEligibilityConfirmed}</p>}
+          <p id="age-notice">Read the <Link to="/terms" className="underline">Terms of Service</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link> before creating your account.</p>
+        </div>
 
         <SubmitButton loading={loading}>Create account <ArrowRight size={16} /></SubmitButton>
       </form>

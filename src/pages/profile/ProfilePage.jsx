@@ -5,6 +5,7 @@ import useAuthStore from '../../store/authStore'
 import AvatarUpload from '../../components/profile/AvatarUpload'
 import EditProfileForm from '../../components/profile/EditProfileForm'
 import ChangePasswordForm from '../../components/profile/ChangePasswordForm'
+import AccountPrivacy from '../../components/profile/AccountPrivacy'
 import { getFullName, formatDate } from '../../utils/helpers'
 import { ROLES } from '../../utils/constants'
 
@@ -44,6 +45,9 @@ export default function ProfilePage() {
       {!isAdmin && <Link to="/subscribe" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-plasma-300 hover:text-plasma-200"><Crown size={16} /> View access</Link>}
     </section>}
     {tab === 'edit' && <section className="card animate-fade-in"><h2 className="section-title">Edit profile</h2><p className="mb-5 mt-2 text-sm text-chalk-400">Update the name shown on your account.</p><EditProfileForm /></section>}
-    {tab === 'security' && <section className="card animate-fade-in"><h2 className="section-title">Change password</h2><p className="mb-5 mt-2 text-sm text-chalk-400">Choose a strong password to protect your account.</p><ChangePasswordForm /></section>}
+    {tab === 'security' && <>
+      <section className="card animate-fade-in"><h2 className="section-title">Change password</h2><p className="mb-5 mt-2 text-sm text-chalk-400">Choose a strong password to protect your account.</p><ChangePasswordForm /></section>
+      <AccountPrivacy canDelete={user?.role === ROLES.STUDENT} />
+    </>}
   </div>
 }

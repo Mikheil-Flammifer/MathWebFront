@@ -78,12 +78,6 @@ export default function SubscriptionPage() {
   })
 
   useEffect(() => {
-    if (isAuthenticated && !isAdmin) {
-      getPaddle().catch(() => {})
-    }
-  }, [isAuthenticated, isAdmin])
-
-  useEffect(() => {
     const unsubscribe = onPaddleEvent((event) => {
       if (event?.name !== 'checkout.completed' || completedHandledRef.current) {
         return
@@ -204,6 +198,12 @@ export default function SubscriptionPage() {
       <p className="text-chalk-400 mb-8">
         One-time payment. No subscription, no automatic renewal.
       </p>
+      <p className="mx-auto mb-6 max-w-lg text-sm text-chalk-300">
+        Mathable does not offer voluntary refunds. Statutory rights and Paddle’s refund policy apply.
+        Review the <Link to="/terms" className="text-plasma-300 underline">Terms of Service</Link> and{' '}
+        <Link to="/refund" className="text-plasma-300 underline">Refund Policy</Link> before choosing a pass.
+        Choosing a pass opens Paddle’s checkout for payment and fraud prevention.
+      </p>
 
       {mySubscription?.isActive === true && phase === 'idle' && (
         <Banner tone="success" icon={CheckCircle2}>
@@ -292,12 +292,6 @@ export default function SubscriptionPage() {
         </div>
       )}
 
-      <p className="mt-8 text-xs text-chalk-400">
-        By buying you agree to the{' '}
-        <Link to="/terms" className="text-plasma-300 hover:text-plasma-200">Terms</Link>
-        {' '}and the{' '}
-        <Link to="/refund" className="text-plasma-300 hover:text-plasma-200">Refund Policy</Link>.
-      </p>
     </div>
   )
 }
