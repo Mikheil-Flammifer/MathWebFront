@@ -10,6 +10,7 @@ import { isAllowedEmbedUrl } from '../../utils/embedUrl'
 import useAuthStore from '../../store/authStore'
 import MathText from '../../components/MathText'
 import ExpressionInput from '../../components/ExpressionInput'
+import InteractiveGraph from '../../components/common/InteractiveGraph'
 
 function fileUrl(path) {
   if (!path) return null
@@ -274,15 +275,12 @@ function ProblemView({ id }) {
         )}
 
        {data.embedUrl && isAllowedEmbedUrl(data.embedUrl) && (
-          <iframe
+          <InteractiveGraph
+            key={data.embedUrl}
             src={data.embedUrl}
             title="Interactive graph"
-            width="100%"
-            height="450"
-            loading="lazy"
             sandbox="allow-scripts allow-same-origin allow-popups"
-            style={{ border: 0 }}
-            className="rounded-lg bg-white"
+            className="h-[450px] w-full rounded-lg border-0 bg-white"
           />
         )}
 

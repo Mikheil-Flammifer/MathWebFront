@@ -6,6 +6,7 @@ import { homeworkApi } from '../../api/homeworkApi'
 import useAuthStore from '../../store/authStore'
 import MathText from '../../components/MathText'
 import ExpressionInput from '../../components/ExpressionInput'
+import InteractiveGraph from '../../components/common/InteractiveGraph'
 import { getAssetUrl } from '../../utils/helpers'
 import { parseApiError } from '../../utils/parseApiError'
 import { dateTime } from './homeworkUtils'
@@ -59,7 +60,7 @@ function Assignment({ detail, user, onUpdate }) {
           <h2 className="font-semibold">Question {index + 1} · {question.points ?? 1} points</h2>
           <p><MathText text={question.questionText} /></p>
           {question.questionImagePath && <img className="max-h-80 max-w-full rounded-lg" src={getAssetUrl(question.questionImagePath)} alt={`Question ${index + 1}`} />}
-          {iframe && <iframe src={iframe} title={`Interactive graph for question ${index + 1}`} className="w-full h-80 rounded-lg" sandbox="allow-scripts allow-same-origin allow-forms" loading="lazy" />}
+          {iframe && <InteractiveGraph key={iframe} src={iframe} title={`Interactive graph for question ${index + 1}`} className="w-full h-80 rounded-lg" sandbox="allow-scripts allow-same-origin allow-forms" />}
           {question.type === 'MULTIPLE_CHOICE' ? <fieldset className="space-y-2"><legend className="text-sm text-chalk-400 mb-2">{canSubmit ? 'Choose one answer' : 'Options'}</legend>
             {question.options.map((option) => <label className="flex items-start gap-3 rounded-lg border border-space-500 p-3" key={option.id}>
               {canSubmit ? <input type="radio" name={`question-${question.problemId}`} checked={answers[question.problemId]?.selectedOptionId === option.id} onChange={() => setAnswers((old) => ({ ...old, [question.problemId]: { selectedOptionId: option.id } }))} /> : result?.selectedOptionId === option.id ? <span aria-label="Selected answer">●</span> : <span aria-hidden="true">○</span>}
