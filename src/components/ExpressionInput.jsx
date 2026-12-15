@@ -9,7 +9,7 @@ const controls = [
   { label: 'Insert fraction', symbol: 'x/y', operator: '/' },
 ]
 
-export default function ExpressionInput({ value, onChange, disabled, ...inputProps }) {
+export default function ExpressionInput({ value, onChange, disabled, showShortcuts = true, large = false, ...inputProps }) {
   const input = useRef(null)
   const caret = useRef(null)
   const preview = expressionToLatex(value)
@@ -41,7 +41,7 @@ export default function ExpressionInput({ value, onChange, disabled, ...inputPro
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+      {showShortcuts && <div className="flex flex-wrap gap-2">
         {controls.map(({ label, symbol, operator }) => (
           <button
             key={operator}
@@ -55,11 +55,11 @@ export default function ExpressionInput({ value, onChange, disabled, ...inputPro
             {symbol}
           </button>
         ))}
-      </div>
+      </div>}
       <input
         ref={input}
         type="text"
-        className="input-field w-full"
+        className={large ? 'input-field w-full min-h-14 px-4 text-lg sm:min-h-16 sm:text-xl' : 'input-field w-full'}
         placeholder="e.g. x^(1/n) or x/(y+1)"
         {...inputProps}
         autoComplete="off"
@@ -70,7 +70,15 @@ export default function ExpressionInput({ value, onChange, disabled, ...inputPro
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
-      {preview && (
+      {preview && large && (
+        <div aria-label="Expression preview" role="group"
+          className="w-full overflow-x-auto rounded-xl border border-plasma-500/25 bg-space-900/60 px-4 py-4 text-chalk-100">
+          <div className="w-max min-w-full text-xl leading-relaxed sm:text-2xl">
+            <MathText text={`$\\displaystyle ${preview}$`} />
+          </div>
+        </div>
+      )}
+      {preview && !large && (
         <div aria-label="Expression preview" role="group" className="overflow-x-auto px-1 py-2 text-sm">
           <MathText text={`$${preview}$`} />
         </div>

@@ -116,15 +116,15 @@ it('shows all categories on a standalone problem', async () => {
   expect(screen.getByRole('link', { name: /back to problems/i })).toHaveAttribute('href', '/problems')
 })
 
-it('previews and submits a grouped fractional exponent from the power control', async () => {
+it('previews and submits a typed fractional exponent without shortcut buttons', async () => {
   problemApi.getById.mockResolvedValue({ ...baseProblem, problemType: 'EXPRESSION', questId: null })
   problemApi.submit.mockResolvedValue({ correct: true, attemptsUsed: 1 })
   const user = userEvent.setup()
   renderPage()
   const answer = await screen.findByRole('textbox', { name: 'Your answer' })
-  await user.type(answer, 'x')
-  await user.click(screen.getByRole('button', { name: 'Insert power' }))
-  await user.type(answer, '1/n', { skipClick: true })
+  expect(screen.queryByRole('button', { name: 'Insert power' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Insert fraction' })).not.toBeInTheDocument()
+  await user.type(answer, 'x^(1/n)')
 
   expect(answer).toHaveValue('x^(1/n)')
   expect(screen.getByRole('group', { name: 'Expression preview' }).querySelector('msup mfrac')).not.toBeNull()

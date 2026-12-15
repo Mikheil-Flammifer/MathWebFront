@@ -323,6 +323,8 @@ function ProblemView({ id }) {
         ) : data.problemType === 'EXPRESSION' ? (
           <ExpressionInput
             aria-label="Your answer"
+            showShortcuts={false}
+            large
             value={openAnswer}
             disabled={showSolution}
             onChange={setOpenAnswer}
