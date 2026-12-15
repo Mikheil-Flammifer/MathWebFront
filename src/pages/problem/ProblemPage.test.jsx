@@ -58,26 +58,32 @@ describe('ProblemPage embed iframe', () => {
     vi.clearAllMocks()
   })
 
-  it('shows the iframe for an allowed Desmos link', async () => {
+  it('loads an allowed Desmos iframe only when requested', async () => {
     problemApi.getById.mockResolvedValue({
       ...baseProblem,
       embedUrl: 'https://www.desmos.com/calculator/abc123',
     })
     renderPage()
 
-    await screen.findByText(/Attempt/)
+    const loadGraph = await screen.findByRole('button', { name: 'Load Desmos graph' })
+    expect(screen.queryByTitle('Interactive graph')).not.toBeInTheDocument()
+    await userEvent.click(loadGraph)
     const frame = screen.getByTitle('Interactive graph')
     expect(frame).toHaveAttribute('src', 'https://www.desmos.com/calculator/abc123')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide Desmos graph' }))
+    expect(screen.queryByTitle('Interactive graph')).not.toBeInTheDocument()
   })
 
-  it('shows the iframe for an allowed GeoGebra link', async () => {
+  it('loads an allowed GeoGebra iframe only when requested', async () => {
     problemApi.getById.mockResolvedValue({
       ...baseProblem,
       embedUrl: 'https://www.geogebra.org/calculator/xyz',
     })
     renderPage()
 
-    await screen.findByText(/Attempt/)
+    const loadGraph = await screen.findByRole('button', { name: 'Load GeoGebra graph' })
+    expect(screen.queryByTitle('Interactive graph')).not.toBeInTheDocument()
+    await userEvent.click(loadGraph)
     expect(screen.getByTitle('Interactive graph')).toBeInTheDocument()
   })
 
