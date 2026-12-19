@@ -1,74 +1,105 @@
-import { Route, Sparkles, Layers, PlayCircle } from 'lucide-react'
 import Logo from '../common/Logo'
 
-const symbols = [
-  { s: '∑', top: '9%',  left: '10%', size: 'text-6xl', r: '-8deg', d: '0s' },
-  { s: 'π', top: '20%', left: '72%', size: 'text-7xl', r: '10deg', d: '1.2s' },
-  { s: '∫', top: '50%', left: '6%',  size: 'text-8xl', r: '6deg',  d: '2.1s' },
-  { s: '√', top: '60%', left: '66%', size: 'text-6xl', r: '-6deg', d: '0.6s' },
-  { s: '∞', top: '84%', left: '30%', size: 'text-7xl', r: '4deg',  d: '1.8s' },
-]
+function drawSineGraph(canvas) {
+  const ctx = canvas?.getContext('2d')
+  if (!ctx) return
 
-const perks = [
-  { icon: Route,      text: 'Quest maps that unlock as you learn' },
-  { icon: PlayCircle, text: 'Video lessons with a real discussion' },
-  { icon: Layers,     text: '7 difficulty levels, Beginner to Master' },
-]
+  const { width, height } = canvas
+  const centerX = width / 2
+  const centerY = height / 2
+  const step = width / 10
+  const amplitude = height / 4.2
+  ctx.clearRect(0, 0, width, height)
+
+  ctx.beginPath()
+  for (let x = step / 2; x < width; x += step / 2) {
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, height)
+  }
+  for (let y = centerY % (amplitude / 2); y < height; y += amplitude / 2) {
+    ctx.moveTo(0, y)
+    ctx.lineTo(width, y)
+  }
+  ctx.lineWidth = 1
+  ctx.strokeStyle = '#a5b4fc26'
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.moveTo(centerX, 0)
+  ctx.lineTo(centerX, height)
+  ctx.moveTo(0, centerY)
+  ctx.lineTo(width, centerY)
+  ctx.strokeStyle = '#a5b4fc65'
+  ctx.stroke()
+
+  ctx.font = '18px monospace'
+  ctx.fillStyle = '#a5b4fc'
+  ctx.textAlign = 'center'
+  ctx.fillText('−2π', centerX - 4 * step, centerY + 26)
+  ctx.fillText('−π', centerX - 2 * step, centerY + 26)
+  ctx.fillText('π', centerX + 2 * step, centerY + 26)
+  ctx.fillText('2π', centerX + 4 * step, centerY + 26)
+
+  const stroke = ctx.createLinearGradient(0, 0, width, 0)
+  stroke.addColorStop(0, '#818cf822')
+  stroke.addColorStop(0.5, '#c7d2fe')
+  stroke.addColorStop(1, '#a5b4fc70')
+  ctx.beginPath()
+  ctx.moveTo(0, centerY - amplitude * Math.sin(-centerX * Math.PI / (2 * step)))
+  for (let x = 1; x <= width; x += 1) {
+    const radians = (x - centerX) * Math.PI / (2 * step)
+    ctx.lineTo(x, centerY - amplitude * Math.sin(radians))
+  }
+  ctx.lineWidth = 3
+  ctx.strokeStyle = stroke
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.arc(centerX + step, centerY - amplitude, 14, 0, 2 * Math.PI)
+  ctx.fillStyle = '#c7d2fe33'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(centerX + step, centerY - amplitude, 5, 0, 2 * Math.PI)
+  ctx.fillStyle = '#e0e7ff'
+  ctx.fill()
+}
 
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
-    <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
-      {/* Brand panel */}
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 border-r border-space-500 bg-space-800/70">
-        <div className="absolute inset-0 bg-grid opacity-60" />
-        <div className="absolute -top-32 -left-24 w-[28rem] h-[28rem] rounded-full bg-plasma-500/10 blur-3xl" />
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#1a2140_0%,transparent_72%)] px-5 py-6 sm:px-8 sm:py-9">
+      <div className="mx-auto flex min-h-[calc(100dvh_-_3rem)] max-w-6xl flex-col sm:min-h-[calc(100dvh_-_4.5rem)]">
+        <header className="mb-8 sm:mb-10">
+          <Logo />
+        </header>
 
-        {symbols.map(({ s, top, left, size, r, d }) => (
-          <span
-            key={s}
-            aria-hidden
-            className={`absolute font-display ${size} text-plasma-400/15 select-none animate-float`}
-            style={{ top, left, '--r': r, animationDelay: d }}
-          >
-            {s}
-          </span>
-        ))}
+        <div className="my-auto grid overflow-hidden rounded-3xl border border-plasma-200/15 bg-space-900 shadow-[0_24px_80px_-36px_rgba(0,0,0,.85)] lg:grid-cols-[1fr_1.08fr]">
+          <main className="flex min-w-0 items-center justify-center px-5 py-8 sm:px-10 sm:py-12 lg:col-start-2 lg:row-start-1 lg:px-12">
+            <div className="w-full max-w-sm">
+              <h1 className="text-3xl tracking-tight sm:text-[2.5rem]">{title}</h1>
+              <p className="mt-3 break-words text-sm text-chalk-400 sm:text-base">{subtitle}</p>
+              <div className="mt-7 [&_.btn-primary]:bg-plasma-600 [&_.btn-primary:hover]:bg-plasma-700 [&_.input-hint]:text-chalk-400">{children}</div>
+              {footer && (
+                <div className="mt-7 border-t border-space-500 pt-5 text-center text-sm text-chalk-400">
+                  {footer}
+                </div>
+              )}
+            </div>
+          </main>
 
-        <div className="relative"><Logo size="lg" /></div>
-
-        <div className="relative max-w-md">
-          <span className="badge-plasma mb-5"><Sparkles size={12} /> Learn math like a game</span>
-          <h2 className="text-4xl font-semibold leading-tight text-chalk-50 mb-4">
-            Every equation is a <span className="text-glow-plasma">quest</span> waiting to be solved.
-          </h2>
-          <p className="text-chalk-400 mb-8">
-            Watch, practice and level up through a map of problems built for how you actually learn.
-          </p>
-          <ul className="space-y-3">
-            {perks.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-sm text-chalk-300">
-                <span className="w-8 h-8 rounded-lg grid place-items-center bg-plasma-500/10 border border-plasma-500/20 text-plasma-300">
-                  <Icon size={15} />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
+          <aside className="hidden min-w-0 flex-col justify-center gap-9 border-r border-plasma-200/15 bg-[radial-gradient(ellipse_at_65%_25%,#292f61_0%,#141b37_75%)] p-10 lg:col-start-1 lg:row-start-1 lg:flex xl:p-12">
+            <figure aria-hidden="true" className="relative overflow-hidden rounded-2xl border border-plasma-200/20 bg-space-950/35">
+              <span className="absolute left-4 top-4 rounded-md border border-plasma-200/20 bg-space-900 px-2.5 py-1 font-mono text-xs text-plasma-200">
+                y = sin x
+              </span>
+              <canvas ref={drawSineGraph} width={640} height={440} className="block h-auto w-full" />
+            </figure>
+            <div>
+              <h2 className="max-w-sm text-3xl leading-tight xl:text-4xl">Build your math skills at your pace.</h2>
+              <p className="mt-3 max-w-xs text-sm text-chalk-300">Practice problems, video lessons, and guided quests in one place.</p>
+            </div>
+          </aside>
         </div>
-
-        <div className="relative eq-block text-base">e^(iπ) + 1 = 0</div>
-      </aside>
-
-      {/* Form panel */}
-      <main className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md animate-slide-up">
-          <div className="lg:hidden mb-8"><Logo /></div>
-          <h1 className="page-title mb-2">{title}</h1>
-          <p className="text-chalk-400 mb-8">{subtitle}</p>
-          {children}
-          {footer && <div className="mt-8 text-sm text-chalk-400 text-center">{footer}</div>}
-        </div>
-      </main>
+      </div>
     </div>
   )
 }

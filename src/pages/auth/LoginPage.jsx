@@ -64,20 +64,20 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in to continue your quest."
+      subtitle="Sign in to pick up where you left off."
       footer={<>New here? <Link to="/register" className="text-plasma-300 hover:text-plasma-200 font-medium">Create an account</Link></>}
     >
       <form onSubmit={submit} className="space-y-5" noValidate>
-        {error && <div className="alert-error"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</div>}
+        {error && <div role="alert" className="alert-error"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</div>}
 
-        <FormField id="email" label="Email" icon={Mail} type="email" autoComplete="email"
+        <FormField id="email" name="email" label="Email" icon={Mail} type="email" autoComplete="username" required
           placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
 
         <div>
-          <FormField id="password" label="Password" icon={Lock} type="password" autoComplete="current-password"
-            placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <div className="text-right mt-2">
-            <Link to="/forgot-password" className="text-xs text-chalk-400 hover:text-plasma-300">Forgot password?</Link>
+          <FormField id="password" name="password" label="Password" icon={Lock} type="password" autoComplete="current-password" required
+            value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div className="mt-1 flex justify-end">
+            <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-plasma-300 hover:text-plasma-200">Forgot password?</Link>
           </div>
         </div>
 

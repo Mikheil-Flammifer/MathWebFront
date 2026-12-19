@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, ArrowLeft, ArrowRight } from 'lucide-react'
+import { AlertCircle, Mail, ArrowLeft, ArrowRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi } from '../../api/authApi'
 import AuthLayout from '../../components/layout/AuthLayout'
@@ -13,10 +13,17 @@ export default function ForgotPasswordPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const [emailError, setEmailError] = useState('')
+  const [formError, setFormError] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!/^\S+@\S+\.\S+$/.test(email)) return toast.error('Enter a valid email')
+    setFormError('')
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setEmailError('Enter a valid email')
+      e.currentTarget.elements.email.focus()
+      return
+    }
     setLoading(true)
     try {
       await authApi.forgotPassword(email.trim())
@@ -25,8 +32,7 @@ export default function ForgotPasswordPage() {
       toast.success('If this email exists, a code has been sent.')
       navigate('/reset-password', { state: { email: email.trim() } })
     } catch (err) {
-      // rate limit comes back as 400 with a message: show it as-is
-      toast.error(getErrorMessage(err))
+      setFormError(getErrorMessage(err, 'Could not send a reset code.'))
     } finally {
       setLoading(false)
     }
@@ -34,13 +40,15 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      title="Forgot your password?"
-      subtitle="Enter your email and we'll send you a code to reset it."
+      title="Reset your password"
+      subtitle="Enter your account email to request a reset code."
       footer={<Link to="/login" className="inline-flex items-center gap-1.5 hover:text-chalk-100"><ArrowLeft size={14} /> Back to sign in</Link>}
     >
       <form onSubmit={submit} className="space-y-5" noValidate>
-        <FormField id="email" label="Email" icon={Mail} type="email" autoComplete="email"
-          placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        {formError && <div role="alert" className="alert-error"><AlertCircle size={16} className="mt-0.5 shrink-0" />{formError}</div>}
+        <FormField id="email" name="email" label="Email" icon={Mail} type="email" autoComplete="email" required
+          placeholder="you@example.com" value={email} error={emailError}
+          onChange={(e) => { setEmail(e.target.value); setEmailError('') }} />
         <SubmitButton loading={loading}>Send reset code <ArrowRight size={16} /></SubmitButton>
       </form>
     </AuthLayout>

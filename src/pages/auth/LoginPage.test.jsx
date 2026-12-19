@@ -42,8 +42,8 @@ function renderLogin(from) {
 }
 
 async function fillAndSubmit(user, email = 'ana@test.com', password = 'secret123') {
-  await user.type(screen.getByPlaceholderText('you@example.com'), email)
-  await user.type(screen.getByPlaceholderText(/•+/), password)
+  await user.type(screen.getByLabelText('Email'), email)
+  await user.type(screen.getByLabelText('Password', { selector: 'input' }), password)
   await user.click(screen.getByRole('button', { name: /sign in/i }))
 }
 

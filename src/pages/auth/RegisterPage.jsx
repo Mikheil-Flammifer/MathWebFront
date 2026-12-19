@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Lock, User, ArrowRight } from 'lucide-react'
+import { AlertCircle, Mail, Lock, ArrowRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi } from '../../api/authApi'
 import AuthLayout from '../../components/layout/AuthLayout'
@@ -9,16 +9,11 @@ import SubmitButton from '../../components/common/SubmitButton'
 import { getErrorMessage } from '../../utils/helpers'
 import { PENDING_EMAIL_KEY } from '../../utils/constants'
 
-const strengthScore = (pw) =>
-  [pw.length >= 8, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^A-Za-z0-9]/.test(pw)].filter(Boolean).length
-
-const strengthColors = ['bg-red-500', 'bg-amber-500', 'bg-sky-400', 'bg-emerald-500']
-const strengthLabels = ['Weak', 'Fair', 'Good', 'Strong']
-
 export default function RegisterPage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '', ageEligibilityConfirmed: false })
   const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const set = (k) => (e) => {
@@ -31,8 +26,8 @@ export default function RegisterPage() {
     const er = {}
     if (!form.firstName.trim()) er.firstName = 'Required'
     if (!form.lastName.trim()) er.lastName = 'Required'
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) er.email = 'Enter a valid email'
-    if (form.password.length < 8) er.password = 'At least 8 characters'
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) er.email = 'Enter a valid email'
+    if (form.password.length < 8 || form.password.length > 100) er.password = 'Use 8 to 100 characters.'
     if (form.confirm !== form.password) er.confirm = 'Passwords do not match'
     if (!form.ageEligibilityConfirmed) er.ageEligibilityConfirmed = 'Confirm your age or parent’s permission to register.'
     setErrors(er)
@@ -41,6 +36,7 @@ export default function RegisterPage() {
 
   const submit = async (e) => {
     e.preventDefault()
+    setFormError('')
     if (!validate()) return
     setLoading(true)
     try {
@@ -58,58 +54,51 @@ export default function RegisterPage() {
     } catch (err) {
       // Spring validation usually puts field errors in data.data
       const fe = err.response?.data?.data
-      if (fe && typeof fe === 'object' && !Array.isArray(fe)) setErrors(fe)
-      toast.error(getErrorMessage(err, 'Registration failed'))
+      if (fe && Object.keys(fe).some((field) => Object.hasOwn(form, field))) {
+        setErrors(fe)
+      } else {
+        setFormError(getErrorMessage(err, 'Could not create your account.'))
+      }
     } finally {
       setLoading(false)
     }
   }
 
-  const score = strengthScore(form.password)
-
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Start solving. It takes less than a minute."
+      subtitle="Save your progress as you practice."
       footer={<>Already have an account? <Link to="/login" className="text-plasma-300 hover:text-plasma-200 font-medium">Sign in</Link></>}
     >
-      <form onSubmit={submit} className="space-y-5" noValidate>
-        <div className="grid grid-cols-2 gap-4">
-          <FormField id="firstName" label="First name" icon={User} autoComplete="given-name"
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        {formError && <div role="alert" className="alert-error"><AlertCircle size={16} className="mt-0.5 shrink-0" />{formError}</div>}
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+          <FormField id="firstName" name="firstName" label="First name" autoComplete="given-name" required
             value={form.firstName} onChange={set('firstName')} error={errors.firstName} />
-          <FormField id="lastName" label="Last name" autoComplete="family-name"
+          <FormField id="lastName" name="lastName" label="Last name" autoComplete="family-name" required
             value={form.lastName} onChange={set('lastName')} error={errors.lastName} />
         </div>
 
-        <FormField id="email" label="Email" icon={Mail} type="email" autoComplete="email"
+        <FormField id="email" name="email" label="Email" icon={Mail} type="email" autoComplete="email" required
           placeholder="you@example.com" value={form.email} onChange={set('email')} error={errors.email} />
 
-        <div>
-          <FormField id="password" label="Password" icon={Lock} type="password" autoComplete="new-password"
-            value={form.password} onChange={set('password')} error={errors.password} />
-          {form.password && (
-            <div className="mt-2.5 flex items-center gap-3">
-              <div className="flex-1 grid grid-cols-4 gap-1.5">
-                {[0, 1, 2, 3].map((i) => (
-                  <span key={i} className={`h-1 rounded-full transition-colors ${i < score ? strengthColors[score - 1] : 'bg-space-500'}`} />
-                ))}
-              </div>
-              <span className="text-xs text-chalk-400 w-12 text-right">{strengthLabels[Math.max(score - 1, 0)]}</span>
-            </div>
-          )}
-        </div>
+        <FormField id="password" name="password" label="Password" icon={Lock} type="password" autoComplete="new-password" required
+          hint="Use 8 to 100 characters." value={form.password} onChange={set('password')} error={errors.password} />
 
-        <FormField id="confirm" label="Confirm password" icon={Lock} type="password" autoComplete="new-password"
+        <FormField id="confirm" name="confirm" label="Confirm password" icon={Lock} type="password" autoComplete="new-password" required
           value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
 
-        <div className="space-y-2 text-sm text-chalk-300">
-          <label className="flex items-start gap-2 font-medium">
-            <input type="checkbox" required checked={form.ageEligibilityConfirmed} onChange={set('ageEligibilityConfirmed')}
-              aria-invalid={Boolean(errors.ageEligibilityConfirmed)} aria-describedby="age-notice" className="mt-1 accent-plasma-500" />
+        <div className="rounded-xl border border-space-500 bg-space-800/60 px-3.5 text-sm text-chalk-300">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 font-medium">
+            <input type="checkbox" name="ageEligibilityConfirmed" required checked={form.ageEligibilityConfirmed} onChange={set('ageEligibilityConfirmed')}
+              aria-invalid={Boolean(errors.ageEligibilityConfirmed)} aria-describedby={errors.ageEligibilityConfirmed ? 'age-error age-notice' : 'age-notice'}
+              className="size-4 shrink-0 accent-plasma-500" />
             I am 16+ or have a parent's permission
           </label>
-          {errors.ageEligibilityConfirmed && <p role="alert" className="text-red-300">{errors.ageEligibilityConfirmed}</p>}
-          <p id="age-notice">Read the <Link to="/terms" className="underline">Terms of Service</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link> before creating your account.</p>
+          {errors.ageEligibilityConfirmed && <p id="age-error" role="alert" className="mb-2 text-red-300">{errors.ageEligibilityConfirmed}</p>}
+          <p id="age-notice" className="border-t border-space-500 py-2.5 text-xs text-chalk-400">
+            Read the <Link to="/terms" className="text-plasma-200 underline underline-offset-2">Terms of Service</Link> and <Link to="/privacy" className="text-plasma-200 underline underline-offset-2">Privacy Policy</Link> before creating your account.
+          </p>
         </div>
 
         <SubmitButton loading={loading}>Create account <ArrowRight size={16} /></SubmitButton>

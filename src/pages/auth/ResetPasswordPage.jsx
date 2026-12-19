@@ -32,7 +32,7 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     if (codeDead) return
     const er = {}
-    if (!/^\S+@\S+\.\S+$/.test(email)) er.email = 'Enter a valid email'
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) er.email = 'Enter a valid email'
     if (otp.length !== 6) er.otp = 'Enter the 6-digit code'
     if (password.length < 8) er.password = 'At least 8 characters'
     if (confirm !== password) er.confirm = 'Passwords do not match'
@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
   }
 
   const requestNewCode = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setErrors({ email: 'Enter a valid email' })
       return
     }
@@ -109,18 +109,18 @@ export default function ResetPasswordPage() {
           </div>
         )}
 
-        <FormField id="email" label="Email" icon={Mail} type="email" value={email}
+        <FormField id="email" name="email" label="Email" icon={Mail} type="email" autoComplete="email" required value={email}
           onChange={(e) => setEmail(e.target.value)} error={errors.email} />
 
-        <div>
-          <label className="input-label">Reset code</label>
+        <fieldset aria-describedby={errors.otp ? 'reset-code-error' : undefined}>
+          <legend className="input-label">Reset code</legend>
           <OtpInput value={otp} onChange={setOtp} disabled={loading || codeDead} />
-          {errors.otp && <p className="input-error">{errors.otp}</p>}
-        </div>
+          {errors.otp && <p id="reset-code-error" className="input-error">{errors.otp}</p>}
+        </fieldset>
 
-        <FormField id="password" label="New password" icon={Lock} type="password" autoComplete="new-password"
-          value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
-        <FormField id="confirm" label="Confirm new password" icon={Lock} type="password" autoComplete="new-password"
+        <FormField id="password" name="password" label="New password" icon={Lock} type="password" autoComplete="new-password" required
+          hint="Use at least 8 characters." value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <FormField id="confirm" name="confirm" label="Confirm new password" icon={Lock} type="password" autoComplete="new-password" required
           value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
 
         <SubmitButton loading={loading} disabled={codeDead}>Update password</SubmitButton>

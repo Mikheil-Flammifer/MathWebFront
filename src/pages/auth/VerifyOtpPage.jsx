@@ -109,9 +109,12 @@ export default function VerifyOtpPage() {
           </div>
         )}
 
-        <OtpInput value={otp} onChange={setOtp} disabled={loading || codeDead} />
+        <fieldset>
+          <legend className="input-label">Verification code</legend>
+          <OtpInput value={otp} onChange={setOtp} disabled={loading || codeDead} />
+        </fieldset>
         <SubmitButton loading={loading} disabled={otp.length !== 6 || codeDead}>Verify email</SubmitButton>
-        <p className="text-sm text-chalk-400 text-center">
+        <p className="flex min-h-10 flex-wrap items-center justify-center gap-x-1.5 text-center text-sm text-chalk-400">
           {codeDead ? 'Need a new code?' : "Didn't get it?"}{' '}
           {cooldown > 0 ? (
             <span className="text-chalk-500">Resend in {cooldown}s</span>
