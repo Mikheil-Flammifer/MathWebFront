@@ -133,7 +133,7 @@ export default function AccountPrivacy({ canDelete }) {
                   <div className="flex flex-col gap-2 border-t border-space-500 pt-4 sm:flex-row sm:justify-end">
                     <button type="button" ref={cancelRef} className="btn-secondary min-h-11 disabled:opacity-50"
                       disabled={deleting} onClick={closeConfirmation}>Cancel</button>
-                    <button type="submit" className="btn-danger min-h-11 bg-red-700 text-white enabled:hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-red-700"
+                    <button type="submit" className="btn-danger min-h-11 bg-red-700 text-white enabled:hover:bg-red-600 disabled:cursor-not-allowed disabled:border-space-400 disabled:bg-space-600 disabled:text-chalk-400"
                       disabled={deleting || !currentPassword} aria-busy={deleting || undefined}>
                       {deleting ? 'Deleting account…' : 'Permanently delete account'}
                     </button>

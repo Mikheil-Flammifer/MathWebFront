@@ -25,7 +25,7 @@ export default function ProfilePage() {
   const emailStatus = user?.emailVerified === true ? 'Verified' : user?.emailVerified === false ? 'Not verified' : 'Status unavailable'
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6">
+    <div className="profile-page mx-auto max-w-5xl space-y-5 sm:space-y-6">
       <header>
         <h1 className="page-title">Profile</h1>
         <p className="mt-2 text-sm text-chalk-400 sm:text-base">Manage your account details and security.</p>

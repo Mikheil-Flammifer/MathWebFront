@@ -66,7 +66,7 @@ function drawSineGraph(canvas) {
 
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
-    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#1a2140_0%,transparent_72%)] px-5 py-6 sm:px-8 sm:py-9">
+    <div className="auth-page min-h-dvh bg-[radial-gradient(ellipse_at_top,#1a2140_0%,transparent_72%)] px-5 py-6 sm:px-8 sm:py-9">
       <div className="mx-auto flex min-h-[calc(100dvh_-_3rem)] max-w-6xl flex-col sm:min-h-[calc(100dvh_-_4.5rem)]">
         <header className="mb-8 sm:mb-10">
           <Logo />
